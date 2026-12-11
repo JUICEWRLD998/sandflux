@@ -65,7 +65,7 @@ import {
   type TreasuryTarget,
 } from "./types.js";
 
-const DEFAULT_MIN_UTXO = 2_000_000n;
+const DEFAULT_MIN_UTXO = 2_500_000n;
 
 function buildAssetList(
   entries: Array<{ unit: string; quantity: bigint }>,
@@ -195,6 +195,10 @@ export type BuyBondInput = {
   payoutQty: bigint;
   /** Required when `datum.treasury.kind === "smartWallet"`. */
   issuerWalletDeployment?: SmartWalletDeployment;
+  /** Optional CIP-33 reference script UTxO holding `bond_market` (saves ~6.2 KB per tx). */
+  marketScriptRefUtxo?: UTxO;
+  /** Optional CIP-33 reference script UTxO holding `receipt_auth` (saves ~2.4 KB per tx). */
+  receiptAuthRefUtxo?: UTxO;
   /** Optional explicit validity window length (default 90_000 ms). */
   windowMs?: number;
   validFrom?: number;
@@ -335,11 +339,27 @@ export async function buyBond(
     );
   }
 
+  const marketScriptInput = input.marketScriptRefUtxo
+    ? {
+        reference: input.marketScriptRefUtxo,
+        scriptHash: marketPolicy,
+        version: "V3" as const,
+      }
+    : marketScript;
+
+  const receiptAuthInput = input.receiptAuthRefUtxo
+    ? {
+        reference: input.receiptAuthRefUtxo,
+        scriptHash: receiptAuthHash,
+        version: "V3" as const,
+      }
+    : receiptAuth;
+
   // 2. Spend bond_market UTxO + continuing market OR sellout burn
   parts.push(
     spend.plutus({
       utxo: input.marketUtxo,
-      script: marketScript,
+      script: marketScriptInput,
       redeemer: {
         data: (tx) =>
           buyBondRedeemer({
@@ -398,7 +418,7 @@ export async function buyBond(
         address: settings.feeTreasury,
         value: buildAssetList(
           [{ unit: quoteUnit, quantity: quote.protocolFee }],
-          1_200_000n,
+          1_800_000n,
         ),
         datum: { type: "inline", data: outputRefToData(marketRef) },
       }),
@@ -408,7 +428,7 @@ export async function buyBond(
   // 4. Mint one-shot Liquid Vesting Receipt NFT + send to buyer
   parts.push(
     mint.plutus({
-      script: receiptAuth,
+      script: receiptAuthInput,
       redeemer: { data: mintReceiptRedeemer(seedRef) },
       assets: { [bondId]: 1n },
     }),
@@ -416,7 +436,7 @@ export async function buyBond(
       address: changeAddress,
       value: buildAssetList(
         [{ unit: receiptAuthHash + bondId, quantity: 1n }],
-        1_500_000n,
+        1_800_000n,
       ),
     }),
   );
@@ -444,7 +464,7 @@ export async function buyBond(
       address: vestingAddress,
       value: buildAssetList(
         [{ unit: payoutUnit, quantity: input.payoutQty }],
-        1_500_000n,
+        2_200_000n,
       ),
       datum: { type: "inline", data: vestingDatum },
     }),

@@ -8,6 +8,7 @@ import {
   type BuiltTx,
   deserializeAddress,
   type IFetcher,
+  output,
   type PlutusScript,
   resolveScriptHash,
   toMeshUtxo,
@@ -104,6 +105,7 @@ export async function launchProtocolSettings(
     },
     applyAuth: { kind: "key", hash: authKeyHash },
     networkId: ctx.networkId,
+    minUtxoLovelace: 2_500_000n,
   });
 
   const built = await builder.build(parts, { payer: ctx.wallet });
@@ -300,6 +302,7 @@ export async function launchIssuerWalletConfig(
     },
     applyAuth: { kind: "key", hash: authKeyHash },
     networkId: ctx.networkId,
+    minUtxoLovelace: 2_500_000n,
   });
 
   const built = await builder.build(parts, { payer: ctx.wallet });
@@ -378,7 +381,25 @@ export async function launchIssuerSmartWallet(
     networkId: ctx.networkId,
   });
 
-  const built = await builder.build(parts, { payer: ctx.wallet });
+  // Bump initial smart_wallet output lovelace to 2.5 ADA to safely cover min-UTxO
+  // with both spender and depositor inline datum state entries.
+  const adjustedParts = parts.map((p) => {
+    if (
+      p &&
+      typeof p === "object" &&
+      "kind" in p &&
+      (p as { kind?: string; label?: string }).kind === "output" &&
+      (p as { label?: string }).label === "wallet"
+    ) {
+      const outPart = p as { value?: Record<string, bigint> };
+      if (outPart.value && typeof outPart.value === "object" && !Array.isArray(outPart.value)) {
+        return { ...p, value: { ...outPart.value, lovelace: 2_500_000n } };
+      }
+    }
+    return p;
+  });
+
+  const built = await builder.build(adjustedParts, { payer: ctx.wallet });
   return {
     built,
     deployment,
@@ -493,4 +514,33 @@ export async function spendFromIssuerSmartWallet(
   });
 
   return builder.build(parts, { payer: ctx.wallet });
+}
+
+// ------------------------- CIP-33 Reference Scripts --------------------------
+
+/**
+ * Deploy a Plutus V3 validator as a CIP-33 reference script UTxO so atomic
+ * multi-contract transactions (`BuyBond`) stay well under Cardano's 16 KB
+ * transaction size limit and minimize buyer witness fees.
+ */
+export async function publishReferenceScript(
+  ctx: SandfluxContext,
+  script: PlutusScript,
+  holderAddress?: string,
+): Promise<{ built: BuiltTx; outputIndex: number; holderAddress: string }> {
+  const builder = new TxBuilder({ network: ctx.network, provider: ctx.provider });
+  const { changeAddress } = await builder.readPayer(ctx.wallet);
+  const dest = holderAddress ?? changeAddress;
+  const built = await builder.build(
+    [
+      output({
+        label: "ref-script",
+        address: dest,
+        value: {},
+        scriptRef: script,
+      }),
+    ],
+    { payer: ctx.wallet },
+  );
+  return { built, outputIndex: 0, holderAddress: dest };
 }

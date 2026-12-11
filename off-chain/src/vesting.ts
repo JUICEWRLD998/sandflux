@@ -103,6 +103,7 @@ export async function claimBond(
       vestingUtxo: params.vestingUtxo,
       datum: params.vestingDatum,
       validFrom: alignedFrom,
+      minUtxoLovelace: 2_200_000n,
       authorizer: {
         scriptCbor: receiptAuth.code,
         redeemer: mConStr0([]),
@@ -126,7 +127,7 @@ export async function claimBond(
       output({
         address: changeAddress,
         value: [
-          { unit: "lovelace", quantity: "1500000" },
+          { unit: "lovelace", quantity: "1800000" },
           { unit: nftUnit, quantity: "1" },
         ],
       }),
@@ -175,7 +176,7 @@ export async function wrapVesting(
     recoveryTime: params.recoveryTime,
   };
 
-  const minAda = params.minUtxoLovelace ?? 1_500_000n;
+  const minAda = params.minUtxoLovelace ?? 2_200_000n;
   const lockAssets: Asset[] = [];
   let hasAda = false;
   for (const a of sortedBundle) {

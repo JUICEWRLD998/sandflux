@@ -2,6 +2,7 @@
 /target/
 build/
 dist/
+*.tsbuildinfo
 blueprint/plutus.json
 on-chain/plutus.json
 # Generated code (e.g. blueprint bundled into the off-chain library)

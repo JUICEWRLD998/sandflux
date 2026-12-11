@@ -82,22 +82,37 @@ just frontend
 
 ---
 
-## Deployed Contracts & Blueprint Hashes (Cardano Preprod)
+## Deployed Contracts & Live Transactions (Cardano Preprod)
 
-> Blueprint compiled with Aiken `v1.1.24` (Plutus V3) into [`blueprint/plutus.json`](blueprint/plutus.json).  
-> Deploy to Preprod with `just -f off-chain/Justfile deploy-preprod` (outputs full manifest to `deployments/preprod.json`).
+All validators are deployed live on **Cardano Preprod** with full machine-readable metadata in [`deployments/preprod.json`](deployments/preprod.json).
 
-| Validator | Source | Size | Blueprint Script Hash |
-|---|---|---:|---|
-| `bond_market` (`mint`, `spend`) | Sandflux | 6,179 B | `7654c20ff07d2b338b84198ebd82487d90178e7307e7c75dc1717a86` |
-| `receipt_auth` (`mint`, `withdraw`, `publish`) | Sandflux | 2,332 B | `d8f98066c4b8d8f1cc9662ec21dc7122e5cc672da83211fdbadd3392` |
-| `receipt_swap` (`spend`) | Sandflux | 2,337 B | `36bc0378daedf2b7eedd800d0868c886f4249566faa12efc543bb64a` |
-| `bond_proceeds_depositor` (`withdraw`, `publish`) | Sandflux | 2,319 B | `92731461c177ca487cbfea396a7a563b5d6ce5b3fae20ac78ed417df` |
-| `linear_vesting` (`spend`) | ContractsLibrary v0.2.0 | 1,883 B | `22de5b9b3db7c2e9f7cef943d5c8a6e667193114328c9676276a8bb1` |
-| `smart_wallet` (`mint`, `spend`) | ContractsLibrary v0.2.0 | 4,120 B | `7e9de60c16a77d08242052266ce1b71c3a2a6187a2f2841fc6d800d9` |
-| `settings` (`mint`, `spend`) | ContractsLibrary v0.2.0 | 2,890 B | `53144f7ba6c636513744648c13e9b737dba21c7b9a1045bbbeb9e12b` |
+### Live Preprod Script Addresses & Policy IDs
 
-*(Preprod parameterized script addresses, policy IDs, and live explorer transaction hashes are recorded in `deployments/preprod.json` once `deploy-preprod` is executed against a funded Preprod wallet.)*
+| Contract | Source | Policy ID / Script Hash | Preprod Script Address |
+|---|---|---|---|
+| `bond_market` (`mint`, `spend`) | Sandflux | `e00aadbd864cb43c703280bdb8b94d2c17d96a874d350ed2ae87e4b3` | `addr_test1wrsq4tdasextg0rsx2qtmw9ef5kp0kt2saxn2rkj46r7fvc29lnvu` |
+| `receipt_auth` (`mint`, `withdraw`, `publish`) | Sandflux | `d26029a7b4bde57ca583c4adcf330a43f529217da9a8d873991aea03` | `stake_test17rfxq2d8kj772l99s0z2mnenpfpl22fp0k563krnnydw5qcytsff8` |
+| `receipt_swap` (`spend`) | Sandflux | `52b92fba2a75964bdf892fe9e3d09851865c1c7bf49161ea415ada84` | `addr_test1wpftjta69f6evj7l3yh7nc7snpgcvhqu006fzc02g9dd4pqk88eh0` |
+| `bond_proceeds_depositor` (`withdraw`, `publish`) | Sandflux | `579ecabf10aff8ad7e87e46326ac992a54828521fc5c54770bc7b869` | Delegated `smart_wallet` depositor script |
+| `linear_vesting` (`spend`) | ContractsLibrary v0.2.0 | `22de5b9b3db7c2e9f7cef943d5c8a6e667193114328c9676276a8bb1` | Live Bond UTxO: `addr_test1zq3dukum8kmu960hemu584wg5mnxwxf3zsege9nkya4ghvd5kt2dtkqh5370ted9getlqhkyjl8ykqsqunqqc829kcsq79gw8z` |
+| `smart_wallet` (Issuer POL Treasury) | ContractsLibrary v0.2.0 | `f0cd3344ed702991ef9cdae10436970503657e43ee762b0d7a29958f` | `addr_test1wrcv6v6ya4czny00nndwzppkjuzsxet7g0h8v2cd0g5etrcdj5856` |
+| `lovelace_spending_period_limit` | ContractsLibrary v0.2.0 | `7d402047d952ffc277a90a23053155cef3da368c2d9f9241ac9c78c4` | Delegated `smart_wallet` spender script |
+| `settings` (Protocol Governance) | ContractsLibrary v0.2.0 | `50bd161a4473463ce59b4ac93ad88c2294a22ea2b1cbfd39f31f213e` | `addr_test1wpgt69s6g3e5v089nd9vjwkc3s3ffg3w52cuhlfe7v0jz0seseye0` |
+| `sFLUX` Demo Project Token | Native Script | `afbc6832610c3707a019ad2f5538a8d4850e1d2ed561f83c8f995ed6` | Asset name hex `73464c5558` (`sFLUX`) |
+
+### Verifiable Live Preprod Explorer Transactions
+
+| Step | Action | Cardanoscan Preprod Transaction |
+|---|---|---|
+| 1 | Launch `ContractsLibrary/settings` | [`2836c45f...0fd274a`](https://preprod.cardanoscan.io/transaction/2836c45f35c4078f94c597c1b53bc96d3d30ff077762847f32c215e7d0fd274a) |
+| 2 | Register `receipt_auth` withdraw-0 stake script | [`30d5aef1...729d70`](https://preprod.cardanoscan.io/transaction/30d5aef113da27c3a2c60f3cbf0aaa088acef7822982b7b29fd731a560729d70) |
+| 3 | Publish CIP-33 `bond_market` reference script | [`05f11da9...fb1e44`](https://preprod.cardanoscan.io/transaction/05f11da9fd4c4cabc8fef30b893f51c644b74f1f94fe80a28e35987133fb1e44) |
+| 4 | Publish CIP-33 `receipt_auth` reference script | [`5ebb12b4...4c5995`](https://preprod.cardanoscan.io/transaction/5ebb12b4ab0346e7a3ba2cc6901d9522bacfff409e7c5483dd9cdf58214c5995) |
+| 5 | Launch Issuer `smart_wallet` M-of-N config + mint treasury | [`3134fded...ae7b67`](https://preprod.cardanoscan.io/transaction/3134fdedfe078a9f6682dfca60568b2898cc23ba106f5525ba8d021589ae7b67) |
+| 6 | Create Live POL Bond Market (`sFLUX` / `ADA`) | [`d1baa6aa...4ca48`](https://preprod.cardanoscan.io/transaction/d1baa6aa70fde3fa0c097c2e2ccbb83af5c1672f04bb491ed77811d042e4ca48) |
+| 7 | **Atomic 4-Contract `BuyBond`** (`settings` + `bond_market` + `smart_wallet` + `bond_proceeds_depositor` + `receipt_auth` + `linear_vesting`) | [`de939b62...50af0c`](https://preprod.cardanoscan.io/transaction/de939b62ed9cd691a796bb7524fa24b8a57c73a7e53fea85327b585d6750af0c) |
+| 8 | Secondary OTC `ListReceipt` (`receipt_swap`) | [`351ef6e9...3117e8`](https://preprod.cardanoscan.io/transaction/351ef6e93537fbd139c749b47509c50c88bb6147c5d03c673a0fb85b2b3117e8) |
+| 9 | Secondary OTC `BuyReceipt` (0.5% fee, OutputRef tags) | [`f3b7a85a...54bdaa`](https://preprod.cardanoscan.io/transaction/f3b7a85a530ddd2ce6c87b6bcc985a9e6cf74dbc84666b7d363b78dca354bdaa) |
 
 ---
 

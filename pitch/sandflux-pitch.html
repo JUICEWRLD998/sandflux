@@ -1,0 +1,397 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Sandflux — Cardano DevX Hackathon 2026 Pitch</title>
+<style>
+  @page { size: 1280px 720px; margin: 0; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: #131217;
+    color: #ffffff;
+    font-family: "Segoe UI", "Public Sans", -apple-system, sans-serif;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .slide {
+    width: 1280px;
+    height: 720px;
+    padding: 56px 72px;
+    background: #131217;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    border-bottom: 1px solid #222224;
+    page-break-after: always;
+  }
+  .kicker {
+    font-family: Consolas, "IBM Plex Mono", monospace;
+    font-size: 13px;
+    letter-spacing: 0.08em;
+    color: #e59a3c;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+  h1 {
+    margin: 0;
+    font-size: 46px;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    line-height: 1.12;
+  }
+  h2 {
+    margin: 0 0 10px;
+    font-size: 32px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.18;
+  }
+  .lead {
+    font-size: 18px;
+    color: #b4b6bc;
+    line-height: 1.5;
+    max-width: 960px;
+    margin: 14px 0 0;
+  }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; margin-top: 24px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; margin-top: 24px; }
+  .card {
+    background: #171719;
+    border: 1px solid #26262a;
+    border-radius: 6px;
+    padding: 22px 24px;
+  }
+  .card-title { font-size: 15px; font-weight: 600; color: #ffffff; margin: 0 0 8px; }
+  .card-val { font-family: Consolas, monospace; font-size: 30px; font-weight: 700; color: #e59a3c; margin: 4px 0; }
+  .card-val.pos { color: #5fc39c; }
+  .card-val.neg { color: #e5566f; }
+  .muted { color: #8a8c92; font-size: 13.5px; line-height: 1.5; }
+  .mono { font-family: Consolas, "IBM Plex Mono", monospace; }
+  table { width: 100%; border-collapse: collapse; margin-top: 18px; font-size: 13.5px; }
+  th { text-align: left; padding: 10px 12px; color: #8a8c92; border-bottom: 1px solid #2d2d33; font-weight: 600; }
+  td { padding: 11px 12px; border-bottom: 1px solid #1e1e23; color: #e5e6ea; }
+  td.num, th.num { text-align: right; font-family: Consolas, monospace; }
+  .footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-top: 16px;
+    border-top: 1px solid #222224;
+    font-size: 12px;
+    color: #8a8c92;
+  }
+  .accent-bar { width: 56px; height: 2px; background: #e59a3c; margin-bottom: 20px; }
+  ul { margin: 10px 0 0; padding-left: 18px; color: #c7c9cf; line-height: 1.65; font-size: 15px; }
+  pre {
+    margin: 14px 0 0;
+    padding: 18px 20px;
+    background: #0e0e11;
+    border: 1px solid #26262a;
+    border-radius: 6px;
+    font-family: Consolas, monospace;
+    font-size: 13px;
+    line-height: 1.55;
+    color: #d7d9df;
+  }
+</style>
+</head>
+<body>
+
+<!-- SLIDE 1: TITLE -->
+<section class="slide">
+  <div>
+    <div class="kicker">Cardano DevX Hackathon 2026 · DeFi Infrastructure</div>
+    <div class="accent-bar"></div>
+    <h1>Sandflux</h1>
+    <h2 style="color:#e59a3c; font-weight:500; margin-top:10px;">Oracle-Free POL Bonding &amp; Liquid Vesting Exchange for Cardano</h2>
+    <p class="lead">
+      Cardano protocols raise permanent ADA, stablecoins, and Protocol-Owned Liquidity (POL) at zero DEX slippage by selling oracle-free Sequential Dutch Auction vested bonds — while buyers receive transferable Receipt NFTs backed by unmodified <span class="mono">ContractsLibrary/linear_vesting</span>.
+    </p>
+  </div>
+  <div class="grid-3">
+    <div class="card">
+      <div class="card-title">Atomic Composition</div>
+      <div class="card-val">4-in-1 Tx</div>
+      <div class="muted">settings + smart_wallet + linear_vesting + custom SDA market in one atomic transaction.</div>
+    </div>
+    <div class="card">
+      <div class="card-title">Revenue Model</div>
+      <div class="card-val pos">2.5% + 0.5%</div>
+      <div class="muted">Primary POL bonding fee + secondary Receipt OTC swap fee. Non-custodial, zero inflation.</div>
+    </div>
+    <div class="card">
+      <div class="card-title">Break-Even Volume</div>
+      <div class="card-val">$96k / yr</div>
+      <div class="muted">~$200/mo Demeter + Vercel hosting; profitable from the very first DAO bond pilot.</div>
+    </div>
+  </div>
+  <div class="footer">
+    <span>github.com/JUICEWRLD998/sandflux · Built with cardano-init &amp; ContractsLibrary v0.2.0</span>
+    <span class="mono">01 / 08</span>
+  </div>
+</section>
+
+<!-- SLIDE 2: MEASURED GAP -->
+<section class="slide">
+  <div>
+    <div class="kicker">01 · The Measured Gap (Why Now)</div>
+    <h2>Cardano DeFi Bleeds Liquidity — And Lacks Both POL Bonding &amp; Liquid Vesting</h2>
+    <p class="lead">
+      Protocols rent mercenary farm liquidity with inflationary emissions that immediately dump on spot DEXs. Meanwhile, the 2026 AlphaGrowth Cardano ecosystem audit identifies our exact three target categories as Cardano's weakest DeFi primitives.
+    </p>
+    <div class="grid-3">
+      <div class="card">
+        <div class="card-title">Incentives &amp; Points</div>
+        <div class="card-val neg">28.8 / 100</div>
+        <div class="muted">Lowest-scoring DeFi category on Cardano. Zero native oracle-free POL bond markets exist today.</div>
+      </div>
+      <div class="card">
+        <div class="card-title">RWA &amp; Tokenization</div>
+        <div class="card-val neg">42.5 / 100</div>
+        <div class="muted">Locked vesting streams are completely illiquid — beneficiaries wait or dump spot the moment tokens unlock.</div>
+      </div>
+      <div class="card">
+        <div class="card-title">Multisig &amp; Treasury</div>
+        <div class="card-val neg">43.8 / 100</div>
+        <div class="muted">No automated pipeline routing bond fundraising directly into governed M-of-N spend-capped treasuries.</div>
+      </div>
+    </div>
+    <div class="card" style="margin-top:20px;">
+      <div class="card-title">Benchmark Proof: $500M+ Proven EVM Demand</div>
+      <div class="muted">On Ethereum/Arbitrum, Bond Protocol &amp; Olympus Pro processed over <strong style="color:#fff;">$500M+</strong> in DAO Protocol-Owned Liquidity bonds using Sequential Dutch Auctions (charging 2.5%–3.3% per bond). Cardano has <strong style="color:#fff;">zero</strong> production equivalent.</div>
+    </div>
+  </div>
+  <div class="footer">
+    <span>Sandflux · Measured Gap</span>
+    <span class="mono">02 / 08</span>
+  </div>
+</section>
+
+<!-- SLIDE 3: PRODUCT & ARCHITECTURE -->
+<section class="slide">
+  <div>
+    <div class="kicker">02 · Solution &amp; Atomic 4-Contract Composition</div>
+    <h2>One Atomic BuyBond Transaction Composes Three Unmodified ContractsLibrary Primitives</h2>
+    <pre>
+Buyer pays quote_asset (ADA / USDM / DEX LP tokens)
+  ├── Ref Input  : ContractsLibrary `settings` (0 ExUnits) -> fee_bps, max_tx_window_ms, paused
+  ├── Spend #1   : `bond_market.ak` (6.1 KB) -> conservative SDA decay on valid_from + linear demand bump
+  ├── Spend #2   : ContractsLibrary `smart_wallet` (Deposit) -> issuer's M-of-N + period-capped POL treasury
+  ├── Withdraw-0 : `bond_proceeds_depositor.ak` (2.3 KB) -> verifies bond provenance, updates {total_raised, fills}
+  ├── Mint #1    : `receipt_auth.ak` (2.3 KB) -> one-shot Receipt NFT + enforces upfront vesting funding (S7)
+  └── Output     : UNMODIFIED ContractsLibrary `linear_vesting` (0 ExUnits on lock!)
+                     • Address: Script(linear_vesting) + Inline(VerificationKey(bond_id))
+                     • Datum:   beneficiary = Script(receipt_auth), locker = issuer
+    </pre>
+    <div class="grid-2" style="margin-top:18px;">
+      <div class="card">
+        <div class="card-title">Answers ContractsLibrary ARCHITECTURE.md §3</div>
+        <div class="muted">By setting <span class="mono">beneficiary = Script(receipt_auth)</span> and embedding <span class="mono">bond_id</span> in the stake credential (preserved verbatim by <span class="mono">linear_vesting.same_instance</span>), unmodified <span class="mono">linear_vesting</span> becomes a liquid, tradeable financial instrument.</div>
+      </div>
+      <div class="card">
+        <div class="card-title">Zero Contention · Zero Oracles · Zero DEX Risk</div>
+        <div class="muted">Every bond is an independent UTxO. No oracle feeds to manipulate; price discovery happens purely via continuous time decay and linear anti-splitting demand bumps.</div>
+      </div>
+    </div>
+  </div>
+  <div class="footer">
+    <span>Sandflux · Technical Architecture</span>
+    <span class="mono">03 / 08</span>
+  </div>
+</section>
+
+<!-- SLIDE 4: LIQUID VESTING & SECONDARY OTC -->
+<section class="slide">
+  <div>
+    <div class="kicker">03 · Liquid Vesting &amp; Secondary OTC</div>
+    <h2>Exit Locked Vesting Without Dumping a Single Token on Spot DEXs</h2>
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">1. Zero-Contention ClaimBond</div>
+        <ul>
+          <li>Holder invokes unmodified <span class="mono">linear_vesting.Claim</span> + <span class="mono">receipt_auth</span> withdraw-0.</li>
+          <li>Validator checks every <span class="mono">linear_vesting</span> input has its exact matching <span class="mono">(receipt_auth, bond_id)</span> NFT in <span class="mono">tx.inputs</span>.</li>
+          <li>Partial claims keep the Receipt NFT alive; full claims allow optional NFT burn.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <div class="card-title">2. Trustless Secondary OTC (receipt_swap)</div>
+        <ul>
+          <li>Alice locks her Receipt NFT at <span class="mono">receipt_swap</span> for a fixed ask price.</li>
+          <li>Bob buys atomically: 99.5% to Alice, 0.5% to Protocol Fee Treasury (both tagged with exact spent <span class="mono">OutputReference</span> — kills double satisfaction).</li>
+          <li>Bob immediately claims vested tokens from Alice's original <span class="mono">linear_vesting</span> UTxO.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="card" style="margin-top:20px;">
+      <div class="card-title">3. Standalone "Wrap Vesting" Utility (Closes Library Footgun On-Chain)</div>
+      <div class="muted"><span class="mono">receipt_auth.mint</span> also works standalone for any Cardano team vesting contributor/investor tokens in <span class="mono">ContractsLibrary/linear_vesting</span> — enforcing <span class="mono">start &lt; end &lt; recovery</span>, ascending bundle, clean value, and 100% upfront funding on-chain at mint time.</div>
+    </div>
+  </div>
+  <div class="footer">
+    <span>Sandflux · Secondary Liquidity</span>
+    <span class="mono">04 / 08</span>
+  </div>
+</section>
+
+<!-- SLIDE 5: SECURITY & AUDIT GRADE -->
+<section class="slide">
+  <div>
+    <div class="kicker">04 · Security-First Engineering</div>
+    <h2>Audit-Grade Spec, 11 Threat Classes (S1–S11) &amp; 453 Passing Aiken Checks</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Threat Class</th>
+          <th>Attack Vector</th>
+          <th>On-Chain Defense</th>
+          <th class="num">Measured ExUnits</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td class="mono">S1</td><td>Validity-range decay gaming</td><td>Decay floored on <span class="mono">valid_from</span>; window &le; <span class="mono">max_tx_window_ms</span></td><td class="num">575K Mem / 185M CPU</td></tr>
+        <tr><td class="mono">S2</td><td>Vesting backdate / beneficiary spoof</td><td>Exact <span class="mono">VestingDatum</span> match pinned to <span class="mono">valid_until</span> + <span class="mono">receipt_auth</span></td><td class="num">1.26M Mem / 422M CPU</td></tr>
+        <tr><td class="mono">S3 / S4</td><td>Fee bypass / decoy settings or wallet</td><td>Ceil rounding + strict NFT auth on ref input &amp; <span class="mono">smart_wallet</span></td><td class="num">1.19M Mem / 395M CPU</td></tr>
+        <tr><td class="mono">S5 / S6</td><td>Cross-NFT claim theft / early burn</td><td>Per-input <span class="mono">bond_id</span> NFT verification; blocks burn on continuation</td><td class="num">184K Mem / 62M CPU</td></tr>
+        <tr><td class="mono">S7 / S8</td><td>Underfunded wrap / unregister DoS</td><td>Full upfront value check on mint; <span class="mono">accept_registration</span> publish</td><td class="num">210K Mem / 71M CPU</td></tr>
+        <tr><td class="mono">S9 / S10 / S11</td><td>Dust/splitting / OTC double sat / close</td><td>Linear bump + <span class="mono">InlineDatum(own_ref)</span> tags + issuer pause-exempt exit</td><td class="num">304K Mem / 99M CPU</td></tr>
+      </tbody>
+    </table>
+    <p class="muted" style="margin-top:14px;">
+      Full <span class="mono">aiken check</span> suite: <strong style="color:#5fc39c;">453 checks passed (53 unit/adversarial + 400 property-based fuzz iterations), 0 errors, 0 warnings.</strong> <span class="mono">BuyBond</span> uses ~8.5% of Cardano's 14M Mem limit.
+    </p>
+  </div>
+  <div class="footer">
+    <span>Sandflux · spec/sandflux.md</span>
+    <span class="mono">05 / 08</span>
+  </div>
+</section>
+
+<!-- SLIDE 6: CUSTOMER & BUSINESS MODEL -->
+<section class="slide">
+  <div>
+    <div class="kicker">05 · Real Customer &amp; Revenue Model</div>
+    <h2>Paying Customer: Cardano DAOs &amp; DeFi Protocols Acquiring Permanent POL</h2>
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">Who Pays &amp; Why</div>
+        <ul>
+          <li><strong style="color:#fff;">Target Customers:</strong> Cardano DeFi protocols, DEXs, stablecoin issuers, and Catalyst-funded DAOs converting native tokens into permanent ADA/USDM/LP treasury reserves.</li>
+          <li><strong style="color:#fff;">Value Prop:</strong> Replaces endless liquidity mining emissions with permanent treasury ownership at 5–15% bond discount — zero DEX price impact.</li>
+          <li><strong style="color:#fff;">Zero Upfront Friction:</strong> Permissionless market creation; issuer pays only on successful bond fills.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <div class="card-title">Non-Custodial On-Chain Fee Capture</div>
+        <ul>
+          <li><strong style="color:#e59a3c;">2.50% Primary Bonding Fee</strong> (<span class="mono">fee_bps = 250</span>): automatically routed on-chain to <span class="mono">settings.fee_treasury</span> on every <span class="mono">BuyBond</span>.</li>
+          <li><strong style="color:#e59a3c;">0.50% Secondary OTC Fee</strong> (<span class="mono">secondary_fee_bps = 50</span>): captured on every Receipt NFT trade on <span class="mono">receipt_swap</span>.</li>
+          <li><strong style="color:#fff;">Timelocked Fee Governance:</strong> Bounded on-chain (&le;10% primary, &le;5% secondary) via <span class="mono">ContractsLibrary/settings</span>.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="footer">
+    <span>Sandflux · Business Model</span>
+    <span class="mono">06 / 08</span>
+  </div>
+</section>
+
+<!-- SLIDE 7: UNIT ECONOMICS & PROFITABILITY -->
+<section class="slide">
+  <div>
+    <div class="kicker">06 · Unit Economics &amp; Path to Profitability</div>
+    <h2>Lean Infrastructure, Profitable Below $100k Annual Ecosystem Volume</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Scenario</th>
+          <th class="num">Annual Primary Bond Vol</th>
+          <th class="num">Secondary OTC Vol (20%)</th>
+          <th class="num">Gross Protocol Revenue</th>
+          <th class="num">Annual Infra Cost</th>
+          <th class="num">Net Operating Profit</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Break-Even</strong> (1 small DAO pilot)</td>
+          <td class="num">$96,000</td>
+          <td class="num">$0</td>
+          <td class="num">$2,400</td>
+          <td class="num">$2,400</td>
+          <td class="num" style="color:#5fc39c;">$0</td>
+        </tr>
+        <tr>
+          <td><strong>Year 1 Conservative</strong> (5 protocols)</td>
+          <td class="num">$2,000,000</td>
+          <td class="num">$400,000</td>
+          <td class="num">$52,000</td>
+          <td class="num">$4,800</td>
+          <td class="num" style="color:#5fc39c;">+$47,200</td>
+        </tr>
+        <tr>
+          <td><strong>Year 2 Growth</strong> (15 protocols + LP bonds)</td>
+          <td class="num">$10,000,000</td>
+          <td class="num">$2,500,000</td>
+          <td class="num">$262,500</td>
+          <td class="num">$9,600</td>
+          <td class="num" style="color:#5fc39c;">+$252,900</td>
+        </tr>
+        <tr>
+          <td><strong>Year 3 Scale</strong> (Cardano POL standard)</td>
+          <td class="num">$25,000,000</td>
+          <td class="num">$7,500,000</td>
+          <td class="num">$662,500</td>
+          <td class="num">$18,000</td>
+          <td class="num" style="color:#5fc39c;">+$644,500</td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="card" style="margin-top:20px;">
+      <div class="card-title">Why Fixed Costs Stay Ultra-Low (~$200/mo at Launch)</div>
+      <div class="muted">Zero off-chain matchers, zero keeper bots, zero oracle subscriptions, and zero backend custody servers. All state lives on Cardano L1; Demeter Blockfrost/Dolos + Vercel static frontend scale effortlessly with &gt;90% gross margins.</div>
+    </div>
+  </div>
+  <div class="footer">
+    <span>Sandflux · Profitability Model</span>
+    <span class="mono">07 / 08</span>
+  </div>
+</section>
+
+<!-- SLIDE 8: MAINNET ROADMAP ($5K CF SHIP GRANT) -->
+<section class="slide">
+  <div>
+    <div class="kicker">07 · Mainnet Shipping Plan ($5,000 Cardano Foundation Grant)</div>
+    <h2>4-Week Path From Preprod Prototype to Revenue-Generating Mainnet</h2>
+    <div class="grid-3">
+      <div class="card">
+        <div class="card-title">Weeks 1–2 · Security &amp; Audit</div>
+        <div class="muted">Dedicated security review of all 4 Aiken validators (~13 KB total bytecode) with <strong style="color:#fff;">alwaystrue</strong>; expand fuzz coverage and reference-script deployment optimization.</div>
+      </div>
+      <div class="card">
+        <div class="card-title">Week 3 · Mainnet &amp; Pilot Markets</div>
+        <div class="muted">Deploy <span class="mono">settings</span>, <span class="mono">receipt_auth</span>, <span class="mono">bond_market</span>, and <span class="mono">receipt_swap</span> on Cardano Mainnet; onboard first 3 Cardano DAO / DeFi POL bond pilots ($50k–$250k each).</div>
+      </div>
+      <div class="card">
+        <div class="card-title">Week 4+ · LP Bonds &amp; Tx3</div>
+        <div class="muted">Add Minswap / SundaeSwap LP-token quote markets (already supported by generic <span class="mono">AssetClass</span>!), automated Wrap Vesting SDK, and optional Tx3 transaction protocol bindings.</div>
+      </div>
+    </div>
+    <div class="card" style="margin-top:24px;">
+      <div class="card-title">Reproducible Today</div>
+      <div class="mono" style="font-size:14px; color:#e59a3c; margin-top:6px;">
+        git clone https://github.com/JUICEWRLD998/sandflux &amp;&amp; cd sandflux &amp;&amp; just build &amp;&amp; just test &amp;&amp; just frontend
+      </div>
+    </div>
+  </div>
+  <div class="footer">
+    <span>Sandflux · Built by Fadhlullah Mustapha (@JUICEWRLD998)</span>
+    <span class="mono">08 / 08</span>
+  </div>
+</section>
+
+</body>
+</html>

@@ -47,6 +47,8 @@ import {
   listReceipt,
   paymentKeyHashOf,
   proposeProtocolSettings,
+  publishReferenceScript,
+  receiptAuthScript,
   registerReceiptAuth,
   spendFromIssuerSmartWallet,
   type ProtocolSettings,
@@ -178,6 +180,34 @@ async function createFundedWallet(
     const regTx = await registerReceiptAuth(issuerCtx);
     await waitForTx(provider, await signAndSubmit(regTx));
 
+    // Publish CIP-33 reference scripts (bond_market + receipt_auth) to treasury holder
+    // so atomic 4-contract BuyBond stays well under Cardano's 16 KB tx size limit!
+    const marketRefRes = await publishReferenceScript(
+      issuerCtx,
+      marketInfo.script,
+      treasury.address,
+    );
+    const marketRefTxHash = await signAndSubmit(marketRefRes.built);
+    await waitForTx(provider, marketRefTxHash);
+
+    const receiptRefRes = await publishReferenceScript(
+      issuerCtx,
+      receiptAuthScript(),
+      treasury.address,
+    );
+    const receiptRefTxHash = await signAndSubmit(receiptRefRes.built);
+    await waitForTx(provider, receiptRefTxHash);
+
+    const refHolderUtxos = await provider.fetchAddressUTxOs(treasury.address);
+    const marketScriptRefUtxo = refHolderUtxos.find(
+      (u) => u.input.txHash === marketRefTxHash && Boolean(u.output.scriptRef),
+    );
+    const receiptAuthRefUtxo = refHolderUtxos.find(
+      (u) => u.input.txHash === receiptRefTxHash && Boolean(u.output.scriptRef),
+    );
+    expect(marketScriptRefUtxo, "CIP-33 bond_market ref script UTxO").toBeDefined();
+    expect(receiptAuthRefUtxo, "CIP-33 receipt_auth ref script UTxO").toBeDefined();
+
     // Launch issuer's ContractsLibrary smart_wallet with period-limit spender + bond_proceeds_depositor!
     const walletCfg = await launchIssuerWalletConfig(issuerCtx, [issuerPkh], 1, 0);
     await waitForTx(provider, await signAndSubmit(walletCfg.built));
@@ -260,6 +290,8 @@ async function createFundedWallet(
       marketUtxo: markets[0].utxo,
       payoutQty: 100n,
       issuerWalletDeployment: issuerWallet.deployment,
+      marketScriptRefUtxo,
+      receiptAuthRefUtxo,
       windowMs: 15_000,
     });
     const buyTxHash = await signAndSubmit(buyRes.built);

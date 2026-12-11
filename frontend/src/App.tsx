@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { MotionConfig, motion } from "motion/react";
 import { Toaster, toast } from "sonner";
 import {
+  AlertTriangle,
   ArrowLeftRight,
   ArrowUpRight,
   Briefcase,
@@ -555,6 +556,27 @@ export function App() {
             })}
           </div>
         </header>
+
+        {/* P6 Mainnet-Mismatch Safety Guard Banner */}
+        {wallet.connected && wallet.isMainnetMismatch && (
+          <div className="border-b border-[var(--danger-border)] bg-[var(--danger-soft)]">
+            <div className="mx-auto flex max-w-[1280px] flex-wrap items-center justify-between gap-2 px-4 py-2 text-xs text-[var(--danger)] sm:px-6">
+              <span className="inline-flex items-center gap-2 font-medium">
+                <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+                Mainnet wallet detected ({wallet.walletName}). Switch your CIP-30 extension to Cardano Preprod (networkId 0) before signing.
+              </span>
+              <a
+                href="https://docs.cardano.org/cardano-testnets/tools/faucet"
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 font-mono text-[11px] font-semibold underline"
+              >
+                Preprod Faucet
+                <ArrowUpRight className="h-3 w-3" />
+              </a>
+            </div>
+          </div>
+        )}
 
         {/* Main Content Canvas */}
         <main className="mx-auto w-full max-w-[1280px] flex-1 px-4 py-7 sm:px-6 lg:py-8">

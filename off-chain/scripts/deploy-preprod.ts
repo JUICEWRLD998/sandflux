@@ -29,6 +29,7 @@ import {
   launchProtocolSettings,
   linearVestingHash,
   paymentKeyHashOf,
+  publishReferenceScript,
   receiptAuthScript,
   registerReceiptAuth,
   scriptHashOf,
@@ -93,6 +94,25 @@ async function main() {
   const marketInfo = getBondMarketInfo(settingsRes.ref, env.networkId);
   const swapInfo = getReceiptSwapInfo(settingsRes.ref, env.networkId);
   const receiptAuthHash = scriptHashOf(receiptAuthScript());
+
+  // 2b. Publish CIP-33 reference scripts (bond_market + receipt_auth) for compact BuyBond txs
+  const mRefRes = await publishReferenceScript(ctx, marketInfo.script);
+  const mRefTx = await signAndSubmit(mRefRes.built);
+  console.log("  [2b/6] CIP-33 bond_market ref script published:", mRefTx);
+  await waitForTx(provider, mRefTx);
+
+  const rRefRes = await publishReferenceScript(ctx, receiptAuthScript());
+  const rRefTx = await signAndSubmit(rRefRes.built);
+  console.log("  [2c/6] CIP-33 receipt_auth ref script published:", rRefTx);
+  await waitForTx(provider, rRefTx);
+
+  const deployerUtxosForRef = await provider.fetchAddressUTxOs(address);
+  const marketScriptRefUtxo = deployerUtxosForRef.find(
+    (u) => u.input.txHash === mRefTx && Boolean(u.output.scriptRef),
+  );
+  const receiptAuthRefUtxo = deployerUtxosForRef.find(
+    (u) => u.input.txHash === rRefTx && Boolean(u.output.scriptRef),
+  );
 
   // 3. Issuer Smart Wallet (WalletConfig + smart_wallet + spender + bond_proceeds_depositor)
   const walletCfg = await launchIssuerWalletConfig(ctx, [keyHash], 1, 0);
@@ -173,6 +193,8 @@ async function main() {
     marketUtxo: liveMarket.utxo,
     payoutQty: 50n,
     issuerWalletDeployment: swRes.deployment,
+    marketScriptRefUtxo,
+    receiptAuthRefUtxo,
   });
   const buyTx = await signAndSubmit(buyRes.built);
   console.log("  [6/6] Live atomic 4-contract BuyBond confirmed:", buyTx);

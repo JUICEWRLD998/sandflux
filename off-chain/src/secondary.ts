@@ -44,7 +44,7 @@ import {
   type SettingsRef,
 } from "./types.js";
 
-function payoutAssets(unit: string, qty: bigint, minAda = 1_200_000n): Asset[] {
+function payoutAssets(unit: string, qty: bigint, minAda = 1_800_000n): Asset[] {
   if (unit === "lovelace") {
     return [{ unit: "lovelace", quantity: (qty < minAda ? minAda : qty).toString() }];
   }
@@ -108,7 +108,7 @@ export async function listReceipt(
     output({
       address: swapInfo.address,
       value: [
-        { unit: "lovelace", quantity: "1800000" },
+        { unit: "lovelace", quantity: "2200000" },
         { unit: nftUnit, quantity: "1" },
       ],
       datum: { type: "inline", data: listingDatumToData(datum) },
@@ -179,7 +179,7 @@ export async function buyReceipt(
     output({
       address: changeAddress,
       value: [
-        { unit: "lovelace", quantity: "1500000" },
+        { unit: "lovelace", quantity: "1800000" },
         { unit: receiptAuthHash + datum.bondId, quantity: "1" },
       ],
     }),

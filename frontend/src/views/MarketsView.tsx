@@ -1,56 +1,72 @@
-/**
- * Primary POL Bond Markets View (`/`).
- * One question: "What is the live Dutch-auction discount on active POL bond markets?"
- */
-
-import { useState } from "react";
-import { ArrowUpRight, CheckCircle2, ShieldCheck } from "lucide-react";
+import { useMemo, useState } from "react";
+import NumberFlow from "@number-flow/react";
+import {
+  ArrowUpRight,
+  Check,
+  Clock,
+  Info,
+  ShieldCheck,
+  Sparkles,
+  TrendingDown,
+} from "lucide-react";
 import type { MarketItem } from "../data/protocolData";
-import { SdaChart } from "../components/SdaChart";
 import {
   feeCeil,
   formatAda,
   formatDuration,
-  formatUnitPriceAda,
   quoteAmountCeil,
   sdaBumpedPrice,
   sdaDecayedPrice,
   truncateHash,
 } from "../lib/sdaMath";
-import type { WalletState } from "../lib/wallet";
+import { cn } from "../lib/cn";
+import {
+  AtomicSettlementStrip,
+  type SettlementStage,
+} from "../components/AtomicSettlementStrip";
+import { SdaCurveChart } from "../components/SdaCurveChart";
+import { Button } from "../components/ui/Button";
+import { TokenBadge } from "../components/ui/TokenBadge";
 
 type Props = {
   markets: MarketItem[];
+  selectedMarketId: string;
+  onSelectMarket: (id: string) => void;
   nowMs: number;
   feeBps: number;
-  paused: boolean;
-  wallet: WalletState;
-  onExecuteBuyBond: (
-    marketId: string,
-    payoutQty: bigint,
-    paidLovelace: bigint,
-    nextPrice: bigint,
-  ) => void;
+  onBuyBond: (marketId: string, payoutQty: bigint) => void;
 };
 
 export function MarketsView({
   markets,
+  selectedMarketId,
+  onSelectMarket,
   nowMs,
   feeBps,
-  paused,
-  wallet,
-  onExecuteBuyBond,
+  onBuyBond,
 }: Props) {
-  const [selectedId, setSelectedId] = useState(markets[0]?.id ?? "");
-  const [qtyInput, setQtyInput] = useState("250");
-  const [lastTxMsg, setLastTxMsg] = useState<string | null>(null);
+  const market =
+    markets.find((m) => m.id === selectedMarketId) ?? markets[0];
 
-  const market = markets.find((m) => m.id === selectedId) ?? markets[0];
-  const parsedQty = (() => {
-    const n = Number.parseInt(qtyInput, 10);
-    if (!Number.isFinite(n) || n <= 0) return 0n;
-    return BigInt(n);
-  })();
+  const [qtyInput, setQtyInput] = useState("250");
+  const [settlementStage, setSettlementStage] =
+    useState<SettlementStage>("idle");
+  const [activeStepIndex, setActiveStepIndex] = useState(0);
+
+  const parsedQty = useMemo(() => {
+    const cleaned = qtyInput.replace(/[^0-9]/g, "");
+    if (!cleaned) return 0n;
+    try {
+      return BigInt(cleaned);
+    } catch {
+      return 0n;
+    }
+  }, [qtyInput]);
+
+  const maxAllowed =
+    market.remainingCapacity < market.maxPayoutPerTx
+      ? market.remainingCapacity
+      : market.maxPayoutPerTx;
 
   const decayedPrice = sdaDecayedPrice(
     market.lastPrice,
@@ -60,210 +76,352 @@ export function MarketsView({
     nowMs,
   );
   const currentPriceAda = Number(decayedPrice) / 1e12;
-  const discountPct = ((market.spotRefAda - currentPriceAda) / market.spotRefAda) * 100;
+  const discountPct =
+    ((market.spotRefAda - currentPriceAda) / market.spotRefAda) * 100;
 
-  const maxAllowed =
-    market.remainingCapacity < market.maxPayoutPerTx
-      ? market.remainingCapacity
-      : market.maxPayoutPerTx;
-  const effectiveQty = parsedQty > maxAllowed ? maxAllowed : parsedQty;
-
-  const grossQuote = quoteAmountCeil(effectiveQty, decayedPrice);
-  const protocolFee = feeCeil(grossQuote, feeBps);
-  const issuerNet = grossQuote - protocolFee;
-  const nextPrice = sdaBumpedPrice(
+  const grossLovelace = quoteAmountCeil(parsedQty, decayedPrice);
+  const feeLovelace = feeCeil(grossLovelace, feeBps);
+  const issuerNetLovelace = grossLovelace - feeLovelace;
+  const bumpedPrice = sdaBumpedPrice(
     decayedPrice,
     market.maxPrice,
     market.bumpPerUnit,
-    effectiveQty,
+    parsedQty,
+  );
+  const bumpedPriceAda = Number(bumpedPrice) / 1e12;
+
+  const totalLiquidityRaisedAda = useMemo(
+    () =>
+      markets.reduce(
+        (acc, m) => acc + Number(m.treasuryTotalRaisedLovelace) / 1e6,
+        0,
+      ),
+    [markets],
   );
 
-  const qtyError =
-    parsedQty <= 0n
-      ? "Enter a positive bond quantity."
-      : parsedQty > maxAllowed
-        ? `Exceeds max per tx (${maxAllowed.toLocaleString()} ${market.payoutTicker}).`
-        : null;
-
-  const canBuy = !paused && !wallet.isMainnetMismatch && qtyError === null;
-
-  const handleBuy = () => {
-    if (!canBuy) return;
-    onExecuteBuyBond(market.id, effectiveQty, grossQuote, nextPrice);
-    setLastTxMsg(
-      `Atomic 4-contract BuyBond confirmed: minted Receipt NFT for ${effectiveQty.toString()} ${market.payoutTicker} (${formatAda(issuerNet)} ADA -> ${market.treasuryWalletName}, ${formatAda(protocolFee)} ADA -> Fee Treasury).`,
+  const bestDiscount = useMemo(() => {
+    return Math.max(
+      ...markets.map((m) => {
+        const p =
+          Number(
+            sdaDecayedPrice(
+              m.lastPrice,
+              m.minPrice,
+              m.decayPerSec,
+              m.lastFillTimeMs,
+              nowMs,
+            ),
+          ) / 1e12;
+        return ((m.spotRefAda - p) / m.spotRefAda) * 100;
+      }),
     );
-  };
+  }, [markets, nowMs]);
 
-  const capacitySoldPct =
-    Number(((market.totalCapacity - market.remainingCapacity) * 1000n) / market.totalCapacity) /
-    10;
-  const periodUtilPct = Math.min(
-    100,
-    (market.treasuryPeriodSpentAda / market.treasuryPeriodCapAda) * 100,
-  );
+  const qtyError = useMemo(() => {
+    if (qtyInput.trim() === "" || parsedQty === 0n) return null;
+    if (parsedQty > maxAllowed) {
+      return `Exceeds single-tx cap (${maxAllowed.toLocaleString()} ${market.payoutTicker})`;
+    }
+    return null;
+  }, [qtyInput, parsedQty, maxAllowed, market.payoutTicker]);
+
+  const canBuy =
+    parsedQty > 0n &&
+    parsedQty <= maxAllowed &&
+    settlementStage !== "validating";
+
+  function handleExecuteBond() {
+    if (!canBuy) return;
+    setSettlementStage("validating");
+    setActiveStepIndex(0);
+
+    // Choreographed 4-contract atomic settlement sequence (~600ms total)
+    window.setTimeout(() => setActiveStepIndex(1), 150);
+    window.setTimeout(() => setActiveStepIndex(2), 300);
+    window.setTimeout(() => setActiveStepIndex(3), 450);
+    window.setTimeout(() => {
+      onBuyBond(market.id, parsedQty);
+      setSettlementStage("confirmed");
+      setActiveStepIndex(4);
+      window.setTimeout(() => setSettlementStage("idle"), 2600);
+    }, 620);
+  }
+
+  const capacityUsedPct =
+    market.totalCapacity > 0n
+      ? Number(
+          ((market.totalCapacity - market.remainingCapacity) * 1000n) /
+            market.totalCapacity,
+        ) / 10
+      : 0;
+
+  const latestLiveTx = market.recentFills[0]?.txHash;
 
   return (
-    <>
-      <div className="sf-page-head">
+    <div className="space-y-6">
+      {/* Top Hero Header + Concise Institutional Metrics */}
+      <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
         <div>
-          <h1 className="sf-h1">POL Bond Markets</h1>
-          <p className="sf-finding">
-            <strong>
-              {market.payoutTicker} trading at {formatUnitPriceAda(decayedPrice)} {market.quoteTicker}
-            </strong>{" "}
-            ({discountPct >= 0 ? `-${discountPct.toFixed(1)}% vs spot` : `+${Math.abs(discountPct).toFixed(1)}% vs spot`})
-            {" · "}linearly vests over {formatDuration(market.vestingDurationMs)} as a transferable Receipt NFT.
+          <div className="inline-flex items-center gap-2 rounded-full border border-[var(--hairline-strong)] bg-[var(--sand-surface)] px-2.5 py-1 text-xs font-medium text-[var(--ink-secondary)]">
+            <span className="h-1.5 w-1.5 rounded-full bg-[var(--yield)]" />
+            Oracle-free Sequential Dutch Auction · Cardano Preprod
+          </div>
+          <h1 className="mt-2.5 text-[26px] font-semibold tracking-[-0.03em] text-[var(--ink-primary)] sm:text-[30px]">
+            Bond Markets
+          </h1>
+          <p className="mt-1 max-w-xl text-sm text-[var(--ink-secondary)]">
+            Acquire discounted protocol tokens directly from treasuries. Every fill mints a transferable Receipt NFT backed by a zero-contention linear vesting UTxO.
           </p>
         </div>
 
-        {/* Market selector tabs using 1px accent underline */}
-        <div style={{ display: "flex", gap: 16 }}>
-          {markets.map((m) => (
-            <button
-              key={m.id}
-              type="button"
-              className="sf-tab"
-              data-active={m.id === market.id}
-              onClick={() => {
-                setSelectedId(m.id);
-                setLastTxMsg(null);
-              }}
-            >
-              {m.payoutTicker} / {m.quoteTicker}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* Type-first KPI Strip */}
-      <div className="sf-kpi-strip">
-        <div className="sf-kpi">
-          <span className="sf-kpi-label">Live SDA Bond Price</span>
-          <span className="sf-kpi-val mono">
-            {formatUnitPriceAda(decayedPrice)} <span style={{ fontSize: 12, color: "var(--muted)" }}>ADA</span>
-          </span>
-          <span className="sf-kpi-sub mono">
-            {discountPct >= 0 ? `-${discountPct.toFixed(2)}% vs ${market.spotRefAda.toFixed(2)} spot` : `+${Math.abs(discountPct).toFixed(2)}% vs spot`}
-          </span>
-        </div>
-
-        <div className="sf-kpi">
-          <span className="sf-kpi-label">Remaining Capacity</span>
-          <span className="sf-kpi-val mono">
-            {market.remainingCapacity.toLocaleString()}{" "}
-            <span style={{ fontSize: 12, color: "var(--muted)" }}>{market.payoutTicker}</span>
-          </span>
-          <span className="sf-kpi-sub mono">
-            {capacitySoldPct.toFixed(1)}% bonded of {market.totalCapacity.toLocaleString()} locked upfront
-          </span>
-        </div>
-
-        <div className="sf-kpi">
-          <span className="sf-kpi-label">Smart Wallet POL Raised</span>
-          <span className="sf-kpi-val mono">
-            {formatAda(market.treasuryTotalRaisedLovelace)}{" "}
-            <span style={{ fontSize: 12, color: "var(--muted)" }}>ADA</span>
-          </span>
-          <span className="sf-kpi-sub mono">
-            {market.treasuryFillCount} fills verified by bond_proceeds_depositor
-          </span>
-        </div>
-
-        <div className="sf-kpi">
-          <span className="sf-kpi-label">Vesting Term</span>
-          <span className="sf-kpi-val mono">{formatDuration(market.vestingDurationMs)}</span>
-          <span className="sf-kpi-sub">
-            Unmodified ContractsLibrary linear_vesting
-          </span>
-        </div>
-      </div>
-
-      {lastTxMsg && (
-        <div
-          className="sf-card"
-          style={{
-            borderColor: "rgba(68,162,130,0.45)",
-            background: "var(--pill-positive-bg)",
-            padding: "12px 16px",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            gap: 12,
-          }}
-        >
-          <span style={{ display: "inline-flex", alignItems: "center", gap: 8, color: "var(--pill-positive-ink)" }}>
-            <CheckCircle2 size={15} />
-            {lastTxMsg}
-          </span>
-          <button type="button" className="sf-btn" onClick={() => setLastTxMsg(null)}>
-            Dismiss
-          </button>
-        </div>
-      )}
-
-      {/* Primary 2:1 Workspace Grid */}
-      <div className="sf-grid-2-1">
-        {/* Left: Live SDA Chart + Recent Fills */}
-        <div style={{ display: "flex", flexDirection: "column", gap: "var(--gap)" }}>
-          <div className="sf-card">
-            <div className="sf-card-head">
-              <div>
-                <h2 className="sf-card-title">
-                  Sequential Dutch Auction Curve — {market.payoutTicker} / {market.quoteTicker}
-                </h2>
-                <span className="sf-card-sub">
-                  Decay anchored on tx valid_from (conservative floor) · linear anti-splitting bump
-                </span>
-              </div>
-              <span className="sf-pill" data-tone={paused ? "negative" : "positive"}>
-                {paused ? "Protocol Paused" : "Oracle-Free Live"}
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-6">
+          <div>
+            <div className="text-[11px] font-medium text-[var(--ink-tertiary)]">
+              POL Raised
+            </div>
+            <div className="mt-0.5 flex items-baseline gap-1 font-semibold text-[var(--ink-primary)] text-lg sm:text-xl tabular">
+              <NumberFlow
+                value={totalLiquidityRaisedAda}
+                format={{ maximumFractionDigits: 1 }}
+              />
+              <span className="text-xs font-medium text-[var(--ink-tertiary)]">
+                ADA
               </span>
             </div>
-            <div className="sf-card-body">
-              <SdaChart
-                market={market}
-                nowMs={nowMs}
-                selectedPayoutQty={effectiveQty}
+          </div>
+          <div className="sm:border-l sm:border-[var(--hairline)] sm:pl-6">
+            <div className="text-[11px] font-medium text-[var(--ink-tertiary)]">
+              Best Discount
+            </div>
+            <div className="mt-0.5 flex items-baseline gap-0.5 font-semibold text-[var(--yield)] text-lg sm:text-xl tabular">
+              <NumberFlow
+                value={bestDiscount}
+                format={{ maximumFractionDigits: 2 }}
+                prefix="-"
+                suffix="%"
               />
             </div>
           </div>
-
-          <div className="sf-card">
-            <div className="sf-card-head">
-              <h2 className="sf-card-title">Recent Atomic Bond Fills</h2>
-              <span className="sf-card-sub mono">Market NFT {truncateHash(market.marketIdHex, 10, 8)}</span>
+          <div className="col-span-2 border-t border-[var(--hairline)] pt-2.5 sm:col-span-1 sm:border-t-0 sm:border-l sm:pt-0 sm:pl-6">
+            <div className="text-[11px] font-medium text-[var(--ink-tertiary)]">
+              Protocol Fee
             </div>
-            <div className="sf-table-wrap">
-              <table className="sf-table">
+            <div className="mt-0.5 font-mono text-lg font-semibold text-[var(--ink-primary)] sm:text-xl tabular">
+              {(feeBps / 100).toFixed(2)}%
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Market Selector Strip */}
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+        {markets.map((m) => {
+          const isSelected = m.id === market.id;
+          const pScaled = sdaDecayedPrice(
+            m.lastPrice,
+            m.minPrice,
+            m.decayPerSec,
+            m.lastFillTimeMs,
+            nowMs,
+          );
+          const pAda = Number(pScaled) / 1e12;
+          const disc = ((m.spotRefAda - pAda) / m.spotRefAda) * 100;
+          const remPct =
+            m.totalCapacity > 0n
+              ? Number((m.remainingCapacity * 100n) / m.totalCapacity)
+              : 0;
+
+          return (
+            <button
+              key={m.id}
+              type="button"
+              onClick={() => {
+                onSelectMarket(m.id);
+                setSettlementStage("idle");
+              }}
+              className={cn(
+                "pressable flex flex-col gap-3 rounded-2xl p-4 text-left cursor-pointer sm:flex-row sm:items-center sm:justify-between sm:gap-4",
+                isSelected
+                  ? "bg-[var(--sand-surface)] ring-[1.5px] ring-[var(--accent)] shadow-[0_4px_16px_-6px_rgba(29,78,216,0.16)]"
+                  : "sand-card hover:bg-[var(--sand-surface-raised)] opacity-85 hover:opacity-100",
+              )}
+            >
+              <div className="flex min-w-0 items-center gap-3.5">
+                <TokenBadge ticker={m.payoutTicker} size="lg" />
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <span className="text-sm font-semibold text-[var(--ink-primary)]">
+                      {m.payoutTicker} / {m.quoteTicker}
+                    </span>
+                    {m.id === "sflux-ada-pol" && (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-[var(--accent-soft)] px-2 py-0.5 text-[10px] font-semibold text-[var(--accent)]">
+                        Live Preprod
+                      </span>
+                    )}
+                  </div>
+                  <p className="mt-0.5 truncate text-xs text-[var(--ink-tertiary)]">
+                    {m.protocolName}
+                  </p>
+                  <div className="mt-2 flex items-center gap-2 text-[11px] text-[var(--ink-secondary)] tabular">
+                    <span>Vest {formatDuration(m.vestingDurationMs)}</span>
+                    <span className="text-[var(--ink-muted)]">·</span>
+                    <span>
+                      {m.remainingCapacity.toLocaleString()} {m.payoutTicker} ({remPct}%)
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex shrink-0 items-center justify-between border-t border-[var(--hairline)] pt-2.5 sm:block sm:border-t-0 sm:pt-0 sm:text-right">
+                <div className="font-mono text-base font-semibold text-[var(--ink-primary)] tabular">
+                  {pAda.toFixed(4)}{" "}
+                  <span className="text-xs font-normal text-[var(--ink-tertiary)]">
+                    {m.quoteTicker}
+                  </span>
+                </div>
+                <div
+                  className={cn(
+                    "mt-1 inline-flex items-center gap-1 rounded-md px-2 py-0.5 font-mono text-xs font-medium tabular",
+                    disc >= 0
+                      ? "bg-[var(--yield-soft)] text-[var(--yield)]"
+                      : "bg-[var(--danger-soft)] text-[var(--danger)]",
+                  )}
+                >
+                  <TrendingDown className="h-3 w-3" />
+                  {disc >= 0
+                    ? `-${disc.toFixed(2)}% vs spot`
+                    : `+${Math.abs(disc).toFixed(2)}%`}
+                </div>
+              </div>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Main 12-Col Asymmetric Workspace: Left Curve + Fills (7 cols) | Right Sticky Order Ticket (5 cols) */}
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 lg:items-start">
+        {/* Left Column: SDA Curve + Atomic Pipeline + Recent Fills */}
+        <div className="min-w-0 space-y-5 lg:col-span-7">
+          <div className="sand-card p-5">
+            <div className="mb-5 flex flex-wrap items-start justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <TokenBadge ticker={market.payoutTicker} size="md" />
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h2 className="text-base font-semibold text-[var(--ink-primary)]">
+                      {market.payoutTicker} Sequential Dutch Auction
+                    </h2>
+                  </div>
+                  <div className="mt-0.5 flex flex-wrap items-center gap-2 font-mono text-[11px] text-[var(--ink-tertiary)]">
+                    <span>Market ID {truncateHash(market.marketIdHex, 8, 6)}</span>
+                    <span>·</span>
+                    <span>
+                      Decay -{(Number(market.decayPerSec) / 1e12).toFixed(4)} ADA/s
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="text-right">
+                <div className="text-[11px] font-medium text-[var(--ink-tertiary)]">
+                  Current Clearing Price
+                </div>
+                <div className="mt-0.5 flex items-baseline justify-end gap-1.5 font-mono text-2xl font-semibold text-[var(--ink-primary)] tabular">
+                  <NumberFlow
+                    value={currentPriceAda}
+                    format={{
+                      minimumFractionDigits: 4,
+                      maximumFractionDigits: 4,
+                    }}
+                  />
+                  <span className="text-xs font-medium text-[var(--ink-tertiary)]">
+                    {market.quoteTicker}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <SdaCurveChart
+              market={market}
+              nowMs={nowMs}
+              previewPayoutQty={parsedQty}
+            />
+
+            {/* Capacity Progress Bar */}
+            <div className="mt-5 border-t border-[var(--hairline)] pt-4">
+              <div className="mb-2 flex items-center justify-between text-xs">
+                <span className="text-[var(--ink-secondary)]">
+                  Market bond capacity utilized
+                </span>
+                <span className="font-mono font-medium text-[var(--ink-primary)] tabular">
+                  {(market.totalCapacity - market.remainingCapacity).toLocaleString()} /{" "}
+                  {market.totalCapacity.toLocaleString()} {market.payoutTicker} (
+                  {capacityUsedPct.toFixed(1)}%)
+                </span>
+              </div>
+              <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--sand-inset)]">
+                <div
+                  className="h-full rounded-full bg-[var(--accent)] transition-[width] duration-300"
+                  style={{ width: `${Math.max(2, capacityUsedPct)}%` }}
+                />
+              </div>
+            </div>
+          </div>
+
+          <AtomicSettlementStrip
+            stage={settlementStage}
+            activeStepIndex={activeStepIndex}
+            lastTxHash={latestLiveTx}
+          />
+
+          {/* Recent On-Chain Fills */}
+          <div className="sand-card overflow-hidden">
+            <div className="flex items-center justify-between border-b border-[var(--hairline)] px-5 py-3.5">
+              <h3 className="text-[13px] font-semibold text-[var(--ink-primary)]">
+                Recent Bond Fills
+              </h3>
+              <span className="font-mono text-[11px] text-[var(--ink-tertiary)] tabular">
+                {market.recentFills.length} recorded
+              </span>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
                 <thead>
-                  <tr>
-                    <th>Tx Hash</th>
-                    <th className="num">Bond Size</th>
-                    <th className="num">Fill Price</th>
-                    <th className="num">Proceeds (Net)</th>
+                  <tr className="border-b border-[var(--hairline)] text-[11px] font-medium text-[var(--ink-tertiary)]">
+                    <th className="px-5 py-2.5 font-medium">Payout</th>
+                    <th className="px-4 py-2.5 font-medium">Clearing Price</th>
+                    <th className="px-4 py-2.5 font-medium">Quote Paid</th>
+                    <th className="px-5 py-2.5 text-right font-medium">
+                      Preprod Tx
+                    </th>
                   </tr>
                 </thead>
-                <tbody>
-                  {market.recentFills.map((f, idx) => (
-                    <tr key={idx}>
-                      <td className="mono">
+                <tbody className="divide-y divide-[var(--hairline)]">
+                  {market.recentFills.map((fill, i) => (
+                    <tr
+                      key={`${fill.txHash}-${i}`}
+                      className="transition-colors hover:bg-[var(--sand-inset)]/60"
+                    >
+                      <td className="px-5 py-3 font-mono font-medium text-[var(--ink-primary)] tabular">
+                        {fill.payoutQty.toLocaleString()} {market.payoutTicker}
+                      </td>
+                      <td className="px-4 py-3 font-mono text-[var(--ink-secondary)] tabular">
+                        {fill.priceAda.toFixed(4)} {market.quoteTicker}
+                      </td>
+                      <td className="px-4 py-3 font-mono text-[var(--ink-secondary)] tabular">
+                        {(fill.payoutQty * fill.priceAda).toFixed(2)}{" "}
+                        {market.quoteTicker}
+                      </td>
+                      <td className="px-5 py-3 text-right">
                         <a
-                          href={`https://preprod.cardanoscan.io/transaction/${f.txHash}`}
+                          href={`https://preprod.cardanoscan.io/transaction/${fill.txHash}`}
                           target="_blank"
                           rel="noreferrer"
-                          style={{ color: "var(--text)", textDecoration: "none", display: "inline-flex", alignItems: "center", gap: 4 }}
+                          className="inline-flex items-center gap-1 font-mono text-[11px] font-medium text-[var(--accent)] hover:underline"
                         >
-                          {truncateHash(f.txHash, 10, 6)}
-                          <ArrowUpRight size={12} color="var(--muted)" />
+                          {truncateHash(fill.txHash, 8, 6)}
+                          <ArrowUpRight className="h-3 w-3" />
                         </a>
-                      </td>
-                      <td className="num mono">
-                        {f.payoutQty.toLocaleString()} {market.payoutTicker}
-                      </td>
-                      <td className="num mono">{f.priceAda.toFixed(4)} ADA</td>
-                      <td className="num mono">
-                        {(f.payoutQty * f.priceAda * (1 - feeBps / 10000)).toFixed(2)} ADA
                       </td>
                     </tr>
                   ))}
@@ -273,158 +431,198 @@ export function MarketsView({
           </div>
         </div>
 
-        {/* Right: 1-Click Atomic Buy Bond Panel + Issuer Smart Wallet Card */}
-        <div style={{ display: "flex", flexDirection: "column", gap: "var(--gap)" }}>
-          <div className="sf-card">
-            <div className="sf-card-head">
-              <h2 className="sf-card-title">Buy Vested Bond</h2>
-              <span className="sf-card-sub">1 Atomic Transaction</span>
-            </div>
-            <div className="sf-card-body" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+        {/* Right Column: Sticky Mercury × Morpho Bonding Order Ticket */}
+        <div className="min-w-0 lg:sticky lg:top-20 lg:col-span-5">
+          <div className="sand-card p-5">
+            <div className="flex items-center justify-between">
               <div>
-                <div
-                  style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    marginBottom: 6,
-                    fontSize: 12,
-                  }}
-                >
-                  <label htmlFor="bond-qty" style={{ color: "var(--muted)" }}>
-                    Payout Amount ({market.payoutTicker})
-                  </label>
-                  <span className="mono" style={{ color: "var(--muted)" }}>
-                    Cap {maxAllowed.toLocaleString()} / tx
-                  </span>
-                </div>
-                <input
-                  id="bond-qty"
-                  className="sf-input mono"
-                  type="number"
-                  min={1}
-                  max={Number(maxAllowed)}
-                  value={qtyInput}
-                  onChange={(e) => setQtyInput(e.target.value)}
-                />
-                {qtyError && (
-                  <div style={{ color: "var(--negative)", fontSize: 11.5, marginTop: 5 }}>
-                    {qtyError}
-                  </div>
+                <h2 className="text-base font-semibold text-[var(--ink-primary)]">
+                  Buy {market.payoutTicker} Bond
+                </h2>
+                <p className="mt-0.5 text-xs text-[var(--ink-tertiary)]">
+                  Mints 1 transferable Receipt NFT + linear vesting schedule
+                </p>
+              </div>
+              <span
+                className={cn(
+                  "rounded-lg px-2.5 py-1 font-mono text-xs font-semibold tabular",
+                  discountPct >= 0
+                    ? "bg-[var(--yield-soft)] text-[var(--yield)]"
+                    : "bg-[var(--danger-soft)] text-[var(--danger)]",
                 )}
-              </div>
-
-              <div className="sf-kv-list">
-                <div className="sf-kv-row">
-                  <span className="sf-kv-key">Gross Quote (ceil)</span>
-                  <span className="sf-kv-val mono">{formatAda(grossQuote)} ADA</span>
-                </div>
-                <div className="sf-kv-row">
-                  <span className="sf-kv-key">Issuer Smart Wallet (97.5%)</span>
-                  <span className="sf-kv-val mono">{formatAda(issuerNet)} ADA</span>
-                </div>
-                <div className="sf-kv-row">
-                  <span className="sf-kv-key">Protocol Fee ({(feeBps / 100).toFixed(1)}%)</span>
-                  <span className="sf-kv-val mono">{formatAda(protocolFee)} ADA</span>
-                </div>
-                <div className="sf-kv-row">
-                  <span className="sf-kv-key">Post-Fill Auction Price</span>
-                  <span className="sf-kv-val mono">{formatUnitPriceAda(nextPrice)} ADA</span>
-                </div>
-                <div className="sf-kv-row">
-                  <span className="sf-kv-key">Receipt Deliverable</span>
-                  <span className="sf-kv-val mono">1 Receipt NFT + linear_vesting</span>
-                </div>
-              </div>
-
-              <div
-                style={{
-                  border: "1px solid var(--rule)",
-                  borderRadius: 4,
-                  padding: "10px 12px",
-                  background: "var(--ground)",
-                  fontSize: 11.5,
-                  color: "var(--muted)",
-                }}
               >
-                <div style={{ color: "var(--text)", fontWeight: 500, marginBottom: 4 }}>
-                  4-Contract Atomic Composition
-                </div>
-                <div>1. Ref Input: ContractsLibrary/settings (0 ExUnits)</div>
-                <div>2. Spend: bond_market + ContractsLibrary/smart_wallet</div>
-                <div>3. Withdraw-0: bond_proceeds_depositor hook</div>
-                <div>4. Mint: receipt_auth NFT + lock unmodified linear_vesting</div>
-              </div>
-
-              <button
-                type="button"
-                className="sf-btn sf-btn-primary"
-                disabled={!canBuy}
-                onClick={handleBuy}
-                style={{ width: "100%", height: 38 }}
-              >
-                {paused
-                  ? "Protocol Paused"
-                  : wallet.isMainnetMismatch
-                    ? "Switch Wallet to Preprod"
-                    : `Buy ${effectiveQty.toLocaleString()} ${market.payoutTicker} Bond`}
-              </button>
-
-              {!wallet.connected && (
-                <div style={{ fontSize: 11.5, color: "var(--muted)", textAlign: "center" }}>
-                  No CIP-30 wallet connected — executes live local state simulation; connect Eternl/Lace on Preprod to sign on-chain.
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* Issuer Governed POL Smart Wallet Transparency Card */}
-          <div className="sf-card">
-            <div className="sf-card-head">
-              <h2 className="sf-card-title">Issuer POL Smart Wallet</h2>
-              <span className="sf-pill" data-tone="positive">
-                <ShieldCheck size={12} /> ContractsLibrary
+                {discountPct >= 0
+                  ? `-${discountPct.toFixed(2)}%`
+                  : `+${Math.abs(discountPct).toFixed(2)}%`}
               </span>
             </div>
-            <div className="sf-card-body">
-              <div className="sf-kv-list">
-                <div className="sf-kv-row">
-                  <span className="sf-kv-key">Treasury Policy</span>
-                  <span className="sf-kv-val mono">{truncateHash(market.treasuryPolicyId, 8, 6)}</span>
-                </div>
-                <div className="sf-kv-row">
-                  <span className="sf-kv-key">Governance Floor</span>
-                  <span className="sf-kv-val">{market.treasuryMofN}</span>
-                </div>
-                <div className="sf-kv-row">
-                  <span className="sf-kv-key">Depositor Hook</span>
-                  <span className="sf-kv-val mono">bond_proceeds_depositor</span>
-                </div>
-                <div className="sf-kv-row">
-                  <span className="sf-kv-key">On-Chain Counter</span>
-                  <span className="sf-kv-val mono">
-                    {formatAda(market.treasuryTotalRaisedLovelace)} ADA ({market.treasuryFillCount} fills)
+
+            {/* Recessed Quantity Input */}
+            <div className="mt-4 sand-inset-panel p-3.5">
+              <div className="flex items-center justify-between text-xs text-[var(--ink-tertiary)]">
+                <label htmlFor="bond-qty-input" className="font-medium">
+                  Bond Payout Quantity
+                </label>
+                <span className="font-mono tabular">
+                  Max tx: {maxAllowed.toLocaleString()} {market.payoutTicker}
+                </span>
+              </div>
+
+              <div className="mt-2 flex items-center gap-3">
+                <input
+                  id="bond-qty-input"
+                  type="text"
+                  inputMode="numeric"
+                  value={qtyInput}
+                  onChange={(e) => setQtyInput(e.target.value)}
+                  placeholder="0"
+                  className="w-full bg-transparent font-mono text-2xl font-semibold text-[var(--ink-primary)] outline-none placeholder:text-[var(--ink-muted)] tabular"
+                />
+                <div className="flex shrink-0 items-center gap-2 rounded-lg border border-[var(--hairline)] bg-[var(--sand-surface)] px-2.5 py-1.5">
+                  <TokenBadge ticker={market.payoutTicker} size="sm" />
+                  <span className="text-xs font-semibold text-[var(--ink-primary)]">
+                    {market.payoutTicker}
                   </span>
                 </div>
               </div>
-              <div style={{ marginTop: 12 }}>
-                <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11.5, marginBottom: 5 }}>
-                  <span style={{ color: "var(--muted)" }}>24h Spender Period Cap</span>
-                  <span className="mono">
-                    {market.treasuryPeriodSpentAda} / {market.treasuryPeriodCapAda} ADA
-                  </span>
-                </div>
-                <div className="sf-bar-track">
-                  <div
-                    className="sf-bar-fill"
-                    data-tone="positive"
-                    style={{ width: `${periodUtilPct}%` }}
-                  />
-                </div>
+
+              <div className="mt-3 flex flex-wrap gap-1.5">
+                {[50n, 250n, 1000n, maxAllowed].map((preset, idx) => {
+                  const capped = preset > maxAllowed ? maxAllowed : preset;
+                  const label = idx === 3 ? "Max" : capped.toLocaleString();
+                  const isActive = parsedQty === capped;
+                  return (
+                    <button
+                      key={`${label}-${idx}`}
+                      type="button"
+                      onClick={() => setQtyInput(capped.toString())}
+                      className={cn(
+                        "pressable rounded-md px-2.5 py-1 font-mono text-[11px] font-medium cursor-pointer",
+                        isActive
+                          ? "bg-[var(--ink-primary)] text-[var(--sand-surface)]"
+                          : "bg-[var(--sand-surface)] text-[var(--ink-secondary)] border border-[var(--hairline)] hover:border-[var(--hairline-strong)]",
+                      )}
+                    >
+                      {label}
+                    </button>
+                  );
+                })}
               </div>
+            </div>
+
+            {qtyError && (
+              <p className="mt-2 text-xs font-medium text-[var(--danger)]">
+                {qtyError}
+              </p>
+            )}
+
+            {/* Live Quote Breakdown */}
+            <div className="mt-4 space-y-2.5 rounded-xl border border-[var(--hairline)] p-3.5 text-xs">
+              <div className="flex items-center justify-between">
+                <span className="text-[var(--ink-secondary)]">
+                  You pay (ceiling quote)
+                </span>
+                <span className="font-mono text-sm font-semibold text-[var(--ink-primary)] tabular">
+                  <NumberFlow
+                    value={Number(grossLovelace) / 1e6}
+                    format={{
+                      minimumFractionDigits: 2,
+                      maximumFractionDigits: 2,
+                    }}
+                  />{" "}
+                  {market.quoteTicker}
+                </span>
+              </div>
+
+              <div className="h-px bg-[var(--hairline)]" />
+
+              <div className="flex items-center justify-between text-[var(--ink-secondary)]">
+                <span>Spot value equivalent</span>
+                <span className="font-mono tabular">
+                  {(Number(parsedQty) * market.spotRefAda).toFixed(2)}{" "}
+                  {market.quoteTicker}
+                </span>
+              </div>
+
+              <div className="flex items-center justify-between text-[var(--ink-secondary)]">
+                <span>
+                  Protocol fee ({(feeBps / 100).toFixed(2)}% ceil)
+                </span>
+                <span className="font-mono tabular">
+                  {formatAda(feeLovelace, 4)} {market.quoteTicker}
+                </span>
+              </div>
+
+              <div className="flex items-center justify-between text-[var(--ink-secondary)]">
+                <span>Net POL to {market.treasuryWalletName}</span>
+                <span className="font-mono font-medium text-[var(--ink-primary)] tabular">
+                  {formatAda(issuerNetLovelace, 4)} {market.quoteTicker}
+                </span>
+              </div>
+
+              <div className="flex items-center justify-between text-[var(--ink-secondary)]">
+                <span>Post-fill auction price</span>
+                <span className="font-mono tabular">
+                  {bumpedPriceAda.toFixed(4)} {market.quoteTicker}
+                </span>
+              </div>
+
+              <div className="flex items-center justify-between text-[var(--ink-secondary)]">
+                <span className="inline-flex items-center gap-1">
+                  <Clock className="h-3.5 w-3.5 text-[var(--ink-tertiary)]" />
+                  Linear vesting stream
+                </span>
+                <span className="font-mono font-medium text-[var(--ink-primary)] tabular">
+                  {formatDuration(market.vestingDurationMs)}
+                </span>
+              </div>
+            </div>
+
+            {/* Anti-splitting note */}
+            <div className="mt-3 flex items-start gap-2 rounded-xl bg-[var(--sand-inset)] px-3 py-2.5 text-[11px] leading-relaxed text-[var(--ink-tertiary)]">
+              <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--accent)]" />
+              <span>
+                Ceiling math &amp; deterministic per-unit bump eliminate order-splitting arbitrage. Your Receipt NFT can be sold anytime on the Secondary OTC desk before maturity.
+              </span>
+            </div>
+
+            {/* Primary CTA */}
+            <div className="mt-4">
+              <Button
+                variant={settlementStage === "confirmed" ? "yield" : "primary"}
+                size="lg"
+                className="w-full"
+                disabled={!canBuy}
+                loading={settlementStage === "validating"}
+                onClick={handleExecuteBond}
+              >
+                {settlementStage === "confirmed" ? (
+                  <>
+                    <Check className="h-4 w-4" />
+                    Bond Minted · Receipt NFT Added to Portfolio
+                  </>
+                ) : settlementStage === "validating" ? (
+                  <>Validating 4 Plutus V3 Contracts...</>
+                ) : (
+                  <>
+                    <Sparkles className="h-4 w-4" />
+                    Buy {parsedQty > 0n ? parsedQty.toLocaleString() : "0"}{" "}
+                    {market.payoutTicker} Bond
+                  </>
+                )}
+              </Button>
+            </div>
+
+            <div className="mt-3 flex items-center justify-between text-[11px] text-[var(--ink-tertiary)]">
+              <span className="inline-flex items-center gap-1">
+                <ShieldCheck className="h-3.5 w-3.5 text-[var(--yield)]" />
+                Zero-oracle Plutus V3
+              </span>
+              <span className="font-mono">Validity window ≤ 300s</span>
             </div>
           </div>
         </div>
       </div>
-    </>
+    </div>
   );
 }

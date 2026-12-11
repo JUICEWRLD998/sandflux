@@ -1,13 +1,17 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
+import { MotionConfig, motion } from "motion/react";
+import { Toaster, toast } from "sonner";
 import {
-  Activity,
   ArrowLeftRight,
+  ArrowUpRight,
+  Briefcase,
+  Command as CommandIcon,
   Landmark,
   Layers,
-  ShieldAlert,
+  Moon,
+  Sun,
   Wallet,
 } from "lucide-react";
-
 import {
   createInitialBonds,
   createInitialListings,
@@ -18,25 +22,23 @@ import {
 } from "./data/protocolData";
 import { fetchPreprodTip, type ProviderStatus } from "./lib/preprod";
 import {
-  connectCip30Wallet,
-  detectInstalledWallets,
-  type WalletState,
-} from "./lib/wallet";
+  feeCeil,
+  formatAda,
+  quoteAmountCeil,
+  sdaBumpedPrice,
+  sdaDecayedPrice,
+  vestedQuantity,
+} from "./lib/sdaMath";
+import type { WalletState } from "./lib/wallet";
+import { cn } from "./lib/cn";
+import { CommandPalette, type AppRoute } from "./components/CommandPalette";
+import { InvariantDrawer } from "./components/InvariantDrawer";
+import { WalletModal } from "./components/WalletModal";
+import { Button } from "./components/ui/Button";
 import { MarketsView } from "./views/MarketsView";
-import { BondsView } from "./views/BondsView";
+import { PortfolioView } from "./views/PortfolioView";
 import { SecondaryView } from "./views/SecondaryView";
-import { SecurityView } from "./views/SecurityView";
-import { ProtocolView } from "./views/ProtocolView";
-
-type TabId = "markets" | "bonds" | "secondary" | "security" | "protocol";
-
-const NAV_ITEMS: Array<{ id: TabId; label: string; icon: typeof Activity }> = [
-  { id: "markets", label: "POL Bond Markets", icon: Activity },
-  { id: "bonds", label: "My Bonds & Vesting", icon: Layers },
-  { id: "secondary", label: "Secondary OTC", icon: ArrowLeftRight },
-  { id: "security", label: "Security Sandbox", icon: ShieldAlert },
-  { id: "protocol", label: "Governance & Contracts", icon: Landmark },
-];
+import { TreasuryView } from "./views/TreasuryView";
 
 const INITIAL_WALLET: WalletState = {
   connected: false,
@@ -49,44 +51,71 @@ const INITIAL_WALLET: WalletState = {
   error: null,
 };
 
-function randomHex(bytes: number): string {
-  const arr = new Uint8Array(bytes);
-  crypto.getRandomValues(arr);
-  return Array.from(arr, (b) => b.toString(16).padStart(2, "0")).join("");
+function randomHex(len: number): string {
+  const chars = "0123456789abcdef";
+  let out = "";
+  for (let i = 0; i < len; i++) {
+    out += chars[Math.floor(Math.random() * 16)];
+  }
+  return out;
 }
 
-/** Custom geometric Sandflux hourglass/flux SVG monogram in signature amber. */
-function SandfluxMark() {
-  return (
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <path
-        d="M5 4H19L13.6 11.4C12.8 12.5 12.8 11.5 13.6 12.6L19 20H5L10.4 12.6C11.2 11.5 11.2 12.5 10.4 11.4L5 4Z"
-        stroke="currentColor"
-        strokeWidth="1.65"
-        strokeLinejoin="round"
-      />
-      <line x1="8" y1="7.5" x2="16" y2="7.5" stroke="currentColor" strokeWidth="1.4" />
-      <circle cx="12" cy="16.5" r="1.5" fill="currentColor" />
-    </svg>
-  );
+function toggleThemeInstant(nextDark: boolean) {
+  const style = document.createElement("style");
+  style.textContent = "*,*::before,*::after{transition:none !important}";
+  document.head.appendChild(style);
+  document.documentElement.classList.toggle("dark", nextDark);
+  // Force synchronous reflow so every token snaps cleanly without smear
+  window.getComputedStyle(document.documentElement).color;
+  requestAnimationFrame(() => {
+    document.head.removeChild(style);
+  });
+  try {
+    localStorage.setItem("sandflux-theme", nextDark ? "dark" : "light");
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+function getInitialRoute(): AppRoute {
+  if (typeof window === "undefined") return "markets";
+  const tab = new URLSearchParams(window.location.search).get("tab");
+  if (tab === "portfolio" || tab === "secondary" || tab === "treasury") {
+    return tab;
+  }
+  return "markets";
+}
+
+function getInitialDark(): boolean {
+  if (typeof document === "undefined") return false;
+  const themeParam = new URLSearchParams(window.location.search).get("theme");
+  if (themeParam === "dark") {
+    document.documentElement.classList.add("dark");
+    return true;
+  }
+  if (themeParam === "light") {
+    document.documentElement.classList.remove("dark");
+    return false;
+  }
+  return document.documentElement.classList.contains("dark");
 }
 
 export function App() {
-  const bootNow = useMemo(() => Date.now(), []);
-  const [tab, setTab] = useState<TabId>("markets");
-  const [nowMs, setNowMs] = useState<number>(bootNow);
+  const [route, setRoute] = useState<AppRoute>(getInitialRoute);
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  const [dark, setDark] = useState(getInitialDark);
+
   const [markets, setMarkets] = useState<MarketItem[]>(() =>
-    createInitialMarkets(bootNow),
+    createInitialMarkets(Date.now()),
   );
+  const [selectedMarketId, setSelectedMarketId] = useState("sflux-ada-pol");
   const [bonds, setBonds] = useState<ReceiptBond[]>(() =>
-    createInitialBonds(bootNow),
+    createInitialBonds(Date.now()),
   );
   const [listings, setListings] = useState<SecondaryListing[]>(() =>
-    createInitialListings(bootNow),
+    createInitialListings(Date.now()),
   );
-  const [paused, setPaused] = useState(false);
-  const [feeBps] = useState(250);
-  const [secondaryFeeBps] = useState(50);
+  const [feeBps, setFeeBps] = useState(250);
 
   const [provider, setProvider] = useState<ProviderStatus>({
     mode: "readonly-demo",
@@ -95,20 +124,21 @@ export function App() {
     tipHeight: null,
     tipTimeMs: null,
     healthy: true,
-    note: "",
+    note: "Checking Cardano Preprod tip...",
   });
-
   const [wallet, setWallet] = useState<WalletState>(INITIAL_WALLET);
-  const [walletMenuOpen, setWalletMenuOpen] = useState(false);
-  const installedWallets = useMemo(() => detectInstalledWallets(), []);
 
-  // 1-second live clock driving real-time SDA price decay & linear vesting progress
+  const [walletModalOpen, setWalletModalOpen] = useState(false);
+  const [cmdOpen, setCmdOpen] = useState(false);
+  const [invariantsOpen, setInvariantsOpen] = useState(false);
+
+  // Tick every second so SDA clearing prices and linear vesting streams update smoothly
   useEffect(() => {
     const id = window.setInterval(() => setNowMs(Date.now()), 1000);
     return () => window.clearInterval(id);
   }, []);
 
-  // Fetch live Cardano Preprod tip via configured Blockfrost / Demeter / Koios
+  // Poll live Preprod tip from Demeter / Blockfrost / Koios
   useEffect(() => {
     let active = true;
     const poll = () => {
@@ -124,32 +154,37 @@ export function App() {
     };
   }, []);
 
-  const handleConnectWallet = async (walletId: string) => {
-    setWalletMenuOpen(false);
-    try {
-      const next = await connectCip30Wallet(walletId);
-      setWallet(next);
-    } catch (err) {
-      setWallet({
-        ...INITIAL_WALLET,
-        error: err instanceof Error ? err.message : "Failed to connect CIP-30 wallet",
-      });
-    }
-  };
+  function handleToggleTheme() {
+    const next = !dark;
+    setDark(next);
+    toggleThemeInstant(next);
+  }
 
-  const handleBuyBond = (
-    marketId: string,
-    payoutQty: bigint,
-    paidLovelace: bigint,
-    nextPrice: bigint,
-  ) => {
+  function handleBuyBond(marketId: string, payoutQty: bigint) {
     const target = markets.find((m) => m.id === marketId);
     if (!target) return;
-    const txNow = Date.now();
-    const fee = (paidLovelace * BigInt(feeBps) + 9_999n) / 10_000n;
-    const issuerNet = paidLovelace - fee;
-    const newBondId = randomHex(28);
-    const fillTxHash = randomHex(32);
+
+    const fillNow = Date.now();
+    const decayed = sdaDecayedPrice(
+      target.lastPrice,
+      target.minPrice,
+      target.decayPerSec,
+      target.lastFillTimeMs,
+      fillNow,
+    );
+    const gross = quoteAmountCeil(payoutQty, decayed);
+    const fee = feeCeil(gross, feeBps);
+    const issuerNet = gross - fee;
+    const bumped = sdaBumpedPrice(
+      decayed,
+      target.maxPrice,
+      target.bumpPerUnit,
+      payoutQty,
+    );
+
+    const newTxHash = randomHex(64);
+    const newBondId = randomHex(56);
+    const fillPriceAda = Number(decayed) / 1e12;
 
     setMarkets((prev) =>
       prev.map((m) =>
@@ -157,347 +192,514 @@ export function App() {
           ? {
               ...m,
               remainingCapacity: m.remainingCapacity - payoutQty,
-              lastPrice: nextPrice,
-              lastFillTimeMs: txNow,
+              lastPrice: bumped,
+              lastFillTimeMs: fillNow,
               treasuryTotalRaisedLovelace:
                 m.treasuryTotalRaisedLovelace + issuerNet,
               treasuryFillCount: m.treasuryFillCount + 1,
               recentFills: [
-                ...m.recentFills,
                 {
                   timeOffsetSec: 0,
-                  priceAda: Number(paidLovelace) / 1e6 / Number(payoutQty),
+                  priceAda: fillPriceAda,
                   payoutQty: Number(payoutQty),
-                  txHash: fillTxHash,
+                  txHash: newTxHash,
                 },
+                ...m.recentFills.slice(0, 7),
               ],
             }
           : m,
       ),
     );
 
-    setBonds((prev) => [
+    const mintedBond: ReceiptBond = {
+      bondId: newBondId,
+      ticker: target.payoutTicker,
+      protocolName: target.protocolName,
+      totalQty: payoutQty,
+      claimedQty: 0n,
+      startTimeMs: fillNow,
+      endTimeMs: fillNow + target.vestingDurationMs,
+      recoveryTimeMs: fillNow + target.vestingDurationMs + target.recoveryGraceMs,
+      paidAda: Number(gross) / 1e6,
+      ownerLabel: wallet.connected ? wallet.walletName ?? "Preprod Wallet" : "Session Wallet",
+      listedOnSecondary: false,
+      vestingAddress:
+        "addr_test1zq3dukum8kmu960hemu584wg5mnxwxf3zsege9nkya4ghvd5kt2dtkqh5370ted9getlqhkyjl8ykqsqunqqc829kcsq79gw8z",
+    };
+
+    setBonds((prev) => [mintedBond, ...prev]);
+
+    toast.success(
+      `Minted ${payoutQty.toLocaleString()} ${target.payoutTicker} Bond`,
       {
-        bondId: newBondId,
-        ticker: target.payoutTicker,
-        protocolName: target.protocolName,
-        totalQty: payoutQty,
-        claimedQty: 0n,
-        startTimeMs: txNow + 10_000,
-        endTimeMs: txNow + 10_000 + target.vestingDurationMs,
-        recoveryTimeMs:
-          txNow + 10_000 + target.vestingDurationMs + target.recoveryGraceMs,
-        paidAda: Number(paidLovelace) / 1e6,
-        ownerLabel: wallet.walletName ?? "Preprod Session",
-        listedOnSecondary: false,
-        vestingAddress: `addr_test1zqjduku08k7u960henh234wgm6nx7xglx5xfd9nrva4gh${newBondId.slice(0, 6)}`,
+        description: `Paid ${formatAda(gross, 2)} ADA · Receipt NFT ${newBondId.slice(0, 8)}... streaming in Portfolio.`,
+        action: {
+          label: "View Portfolio",
+          onClick: () => setRoute("portfolio"),
+        },
       },
-      ...prev,
-    ]);
-  };
-
-  const handleClaimBond = (bondId: string, claimQty: bigint, burnNft: boolean) => {
-    setBonds((prev) =>
-      burnNft
-        ? prev.filter((b) => b.bondId !== bondId)
-        : prev.map((b) =>
-            b.bondId === bondId
-              ? { ...b, claimedQty: b.claimedQty + claimQty }
-              : b,
-          ),
     );
-  };
+  }
 
-  const handleListOnSecondary = (bondId: string, askAda: number) => {
-    const target = bonds.find((b) => b.bondId === bondId);
-    if (!target) return;
+  function handleClaimBond(bondId: string, burnNft: boolean) {
+    const bond = bonds.find((b) => b.bondId === bondId);
+    if (!bond) return;
+
+    const vested = vestedQuantity(
+      bond.totalQty,
+      bond.startTimeMs,
+      bond.endTimeMs,
+      Date.now(),
+    );
+    const claimable =
+      vested > bond.claimedQty ? vested - bond.claimedQty : 0n;
+    if (claimable === 0n) return;
+
+    setBonds((prev) =>
+      prev.map((b) =>
+        b.bondId === bondId ? { ...b, claimedQty: b.claimedQty + claimable } : b,
+      ),
+    );
+
+    toast.success(
+      `Claimed ${claimable.toLocaleString()} ${bond.ticker}`,
+      {
+        description: burnNft
+          ? "Full vesting settled and bearer Receipt NFT burned cleanly."
+          : "Partial linear vesting claim authorized via receipt_auth withdraw-0.",
+      },
+    );
+  }
+
+  function handleListReceipt(bondId: string, askAda: number) {
+    const bond = bonds.find((b) => b.bondId === bondId);
+    if (!bond) return;
+    const remaining =
+      bond.totalQty > bond.claimedQty ? bond.totalQty - bond.claimedQty : 0n;
+    if (remaining === 0n) return;
+
+    const matchedMarket = markets.find((m) => m.payoutTicker === bond.ticker);
+    const spotRef = matchedMarket?.spotRefAda ?? 1.0;
+
     setBonds((prev) =>
       prev.map((b) =>
         b.bondId === bondId ? { ...b, listedOnSecondary: true } : b,
       ),
     );
-    const matchingMarket = markets.find(
-      (m) => m.payoutTicker === target.ticker,
-    );
-    setListings((prev) => [
-      {
-        listingId: `otc-${randomHex(2)}`,
-        bondId: target.bondId,
-        ticker: target.ticker,
-        protocolName: target.protocolName,
-        remainingVestingQty: target.totalQty - target.claimedQty,
-        totalQty: target.totalQty,
-        startTimeMs: target.startTimeMs,
-        endTimeMs: target.endTimeMs,
-        askLovelace: BigInt(Math.round(askAda * 1e6)),
-        spotRefAda: matchingMarket?.spotRefAda ?? 0.92,
-        sellerLabel: "Your Wallet",
-        isOwnListing: true,
-      },
-      ...prev,
-    ]);
-  };
 
-  const handleWrapVesting = (
-    ticker: string,
-    totalQty: bigint,
-    durationSec: number,
-  ) => {
-    const t = Date.now();
-    const newBondId = randomHex(28);
-    setBonds((prev) => [
-      {
-        bondId: newBondId,
-        ticker,
-        protocolName: "Standalone Wrapped linear_vesting",
-        totalQty,
-        claimedQty: 0n,
-        startTimeMs: t,
-        endTimeMs: t + durationSec * 1000,
-        recoveryTimeMs: t + durationSec * 1000 + 86_400_000,
-        paidAda: 0,
-        ownerLabel: wallet.walletName ?? "Preprod Session",
-        listedOnSecondary: false,
-        vestingAddress: `addr_test1zqjduku08k7u960henh234wgm6nx7xglx5xfd9nrva4gh${newBondId.slice(0, 6)}`,
-      },
-      ...prev,
-    ]);
-  };
+    const newListing: SecondaryListing = {
+      listingId: `otc-${randomHex(6)}`,
+      bondId: bond.bondId,
+      ticker: bond.ticker,
+      protocolName: bond.protocolName,
+      remainingVestingQty: remaining,
+      totalQty: bond.totalQty,
+      startTimeMs: bond.startTimeMs,
+      endTimeMs: bond.endTimeMs,
+      askLovelace: BigInt(Math.round(askAda * 1e6)),
+      spotRefAda: spotRef,
+      sellerLabel: wallet.connected ? "Your Wallet" : "Session Wallet",
+      isOwnListing: true,
+    };
 
-  const handleBuyReceipt = (listingId: string) => {
+    setListings((prev) => [newListing, ...prev]);
+    toast.success(`Listed ${remaining.toLocaleString()} ${bond.ticker} Receipt`, {
+      description: `Locked in receipt_swap OTC escrow for ${askAda.toLocaleString()} ADA.`,
+      action: {
+        label: "View Orderbook",
+        onClick: () => setRoute("secondary"),
+      },
+    });
+  }
+
+  function handleBuyListing(listingId: string) {
     const item = listings.find((l) => l.listingId === listingId);
     if (!item) return;
+
     setListings((prev) => prev.filter((l) => l.listingId !== listingId));
     setBonds((prev) => [
       {
         bondId: item.bondId,
         ticker: item.ticker,
-        protocolName: `${item.protocolName} (Secondary OTC)`,
+        protocolName: `${item.protocolName} (OTC Acquired)`,
         totalQty: item.totalQty,
         claimedQty: item.totalQty - item.remainingVestingQty,
         startTimeMs: item.startTimeMs,
         endTimeMs: item.endTimeMs,
         recoveryTimeMs: item.endTimeMs + 86_400_000,
         paidAda: Number(item.askLovelace) / 1e6,
-        ownerLabel: wallet.walletName ?? "Preprod Session",
+        ownerLabel: wallet.connected ? wallet.walletName ?? "Preprod Wallet" : "Session Wallet",
         listedOnSecondary: false,
-        vestingAddress: `addr_test1zqjduku08k7u960henh234wgm6nx7xglx5xfd9nrva4gh${item.bondId.slice(0, 6)}`,
+        vestingAddress:
+          "addr_test1zq3dukum8kmu960hemu584wg5mnxwxf3zsege9nkya4ghvd5kt2dtkqh5370ted9getlqhkyjl8ykqsqunqqc829kcsq79gw8z",
       },
       ...prev,
     ]);
-  };
 
-  const handleCancelListing = (listingId: string) => {
+    toast.success(
+      `Acquired ${item.remainingVestingQty.toLocaleString()} ${item.ticker} Receipt NFT`,
+      {
+        description: `Settled atomically via receipt_swap for ${formatAda(item.askLovelace, 2)} ADA.`,
+        action: {
+          label: "Open Portfolio",
+          onClick: () => setRoute("portfolio"),
+        },
+      },
+    );
+  }
+
+  function handleCancelListing(listingId: string) {
     const item = listings.find((l) => l.listingId === listingId);
     if (!item) return;
+
     setListings((prev) => prev.filter((l) => l.listingId !== listingId));
     setBonds((prev) =>
       prev.map((b) =>
         b.bondId === item.bondId ? { ...b, listedOnSecondary: false } : b,
       ),
     );
-  };
+    toast.info("OTC listing cancelled", {
+      description: `Receipt NFT ${item.bondId.slice(0, 8)}... returned to Portfolio.`,
+    });
+  }
+
+  function handleApplyGovernanceFee(newFeeBps: number) {
+    setFeeBps(newFeeBps);
+    toast.success(`Protocol fee updated to ${(newFeeBps / 100).toFixed(2)}%`, {
+      description: `Timelocked ContractsLibrary/settings datum applied (${newFeeBps} bps).`,
+    });
+  }
+
+  const activeBondsCount = bonds.filter((b) => b.totalQty > b.claimedQty).length;
+
+  const navItems: Array<{
+    id: AppRoute;
+    label: string;
+    icon: typeof Layers;
+    badge?: number;
+  }> = [
+    { id: "markets", label: "Markets", icon: Layers },
+    { id: "portfolio", label: "Portfolio", icon: Briefcase, badge: activeBondsCount },
+    { id: "secondary", label: "Secondary", icon: ArrowLeftRight, badge: listings.length },
+    { id: "treasury", label: "Treasury", icon: Landmark },
+  ];
 
   return (
-    <div className="sf-shell">
-      {/* 56px Data-Terminal Icon Rail */}
-      <aside className="sf-rail" aria-label="Primary navigation">
-        <div className="sf-brand" title="Sandflux">
-          <SandfluxMark />
-        </div>
-
-        <nav className="sf-rail-nav">
-          {NAV_ITEMS.map((item) => {
-            const Icon = item.icon;
-            return (
+    <MotionConfig reducedMotion="user">
+      <div className="flex min-h-screen flex-col bg-[var(--sand-canvas)] text-[var(--ink-primary)]">
+        {/* Sticky Top App Bar */}
+        <header className="sticky top-0 z-40 border-b border-[var(--hairline)] bg-[var(--sand-surface)]/88 backdrop-blur-md">
+          <div className="mx-auto flex h-14 max-w-[1280px] items-center justify-between gap-4 px-4 sm:px-6">
+            {/* Brand + Desktop Nav */}
+            <div className="flex items-center gap-6">
               <button
-                key={item.id}
                 type="button"
-                className="sf-rail-btn"
-                data-active={tab === item.id}
-                onClick={() => setTab(item.id)}
-                title={item.label}
-                aria-label={item.label}
+                onClick={() => setRoute("markets")}
+                className="flex items-center gap-2.5 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] rounded-lg"
               >
-                <Icon size={17} strokeWidth={1.6} />
+                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[var(--ink-primary)] text-[var(--sand-surface)]">
+                  <svg
+                    viewBox="0 0 20 20"
+                    className="h-4 w-4"
+                    fill="currentColor"
+                    aria-hidden="true"
+                  >
+                    <path d="M4 3.5h12L11.4 10l4.6 6.5H4L8.6 10 4 3.5z" />
+                  </svg>
+                </span>
+                <span className="text-[15px] font-semibold tracking-[-0.02em] text-[var(--ink-primary)]">
+                  Sandflux
+                </span>
               </button>
-            );
-          })}
-        </nav>
 
-        <div className="sf-rail-footer">
-          <div className="sf-rail-divider" />
-          <span
-            className="sf-dot"
-            data-state={
-              wallet.isMainnetMismatch
-                ? "error"
-                : !provider.healthy
-                  ? "warn"
-                  : undefined
-            }
-            title={provider.label}
-          />
-        </div>
-      </aside>
+              <nav
+                aria-label="Primary navigation"
+                className="hidden items-center gap-1 md:flex"
+              >
+                {navItems.map((item) => {
+                  const Icon = item.icon;
+                  const active = route === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => setRoute(item.id)}
+                      className={cn(
+                        "relative flex h-9 items-center gap-2 whitespace-nowrap rounded-lg px-3 text-[13px] font-medium transition-colors duration-150 cursor-pointer",
+                        active
+                          ? "text-[var(--ink-primary)]"
+                          : "text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]",
+                      )}
+                    >
+                      {active && (
+                        <motion.span
+                          layoutId="sandflux-nav-pill"
+                          transition={{
+                            type: "spring",
+                            duration: 0.28,
+                            bounce: 0.08,
+                          }}
+                          className="absolute inset-0 -z-10 rounded-lg bg-[var(--sand-inset)]"
+                        />
+                      )}
+                      <Icon className="h-3.5 w-3.5" strokeWidth={1.75} />
+                      <span>{item.label}</span>
+                      {typeof item.badge === "number" && item.badge > 0 && (
+                        <span className="rounded-full bg-[var(--sand-surface)] px-1.5 py-0.2 font-mono text-[10px] font-semibold text-[var(--ink-secondary)] ring-1 ring-inset ring-[var(--hairline-strong)] tabular">
+                          {item.badge}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </nav>
+            </div>
 
-      {/* Main Content Area */}
-      <div className="sf-main">
-        <header className="sf-topbar">
-          <div className="sf-topbar-left">
-            <span className="sf-product-name">Sandflux</span>
-            <span className="sf-sep">/</span>
-            <span className="sf-scope-label">
-              {NAV_ITEMS.find((i) => i.id === tab)?.label}
-            </span>
+            {/* Right Utility Cluster */}
+            <div className="flex items-center gap-2">
+              {/* Command Palette Trigger */}
+              <button
+                type="button"
+                onClick={() => setCmdOpen(true)}
+                className="pressable hidden h-8 items-center gap-2 rounded-lg border border-[var(--hairline-strong)] bg-[var(--sand-inset)] px-2.5 text-xs text-[var(--ink-tertiary)] hover:text-[var(--ink-primary)] sm:inline-flex cursor-pointer"
+                aria-label="Open command menu"
+              >
+                <CommandIcon className="h-3.5 w-3.5" />
+                <span>Search</span>
+                <kbd className="rounded border border-[var(--hairline-strong)] bg-[var(--sand-surface)] px-1 font-mono text-[10px] text-[var(--ink-secondary)]">
+                  ⌘K
+                </kbd>
+              </button>
+
+              {/* Live Preprod Status Pill */}
+              <div
+                title={provider.note}
+                className="hidden h-8 items-center gap-2 rounded-lg border border-[var(--hairline)] bg-[var(--sand-inset)] px-2.5 text-xs lg:inline-flex"
+              >
+                <span
+                  className={cn(
+                    "h-2 w-2 rounded-full",
+                    provider.healthy ? "bg-[var(--yield)]" : "bg-[var(--vesting)]",
+                  )}
+                />
+                <span className="font-medium text-[var(--ink-secondary)]">
+                  {provider.label}
+                </span>
+                {provider.tipHeight !== null && (
+                  <span className="font-mono text-[11px] text-[var(--ink-tertiary)] tabular">
+                    #{provider.tipHeight.toLocaleString()}
+                  </span>
+                )}
+              </div>
+
+              {/* Instant Theme Toggle */}
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={handleToggleTheme}
+                aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
+                className="h-8 w-8"
+              >
+                {dark ? (
+                  <Sun className="h-4 w-4" strokeWidth={1.75} />
+                ) : (
+                  <Moon className="h-4 w-4" strokeWidth={1.75} />
+                )}
+              </Button>
+
+              {/* Wallet Connector Button */}
+              <Button
+                variant={wallet.connected ? "secondary" : "primary"}
+                size="sm"
+                onClick={() => setWalletModalOpen(true)}
+              >
+                <Wallet className="h-3.5 w-3.5" strokeWidth={1.75} />
+                {wallet.connected ? (
+                  <span className="flex items-center gap-1.5">
+                    <span className="h-1.5 w-1.5 rounded-full bg-[var(--yield)]" />
+                    <span className="max-w-[110px] truncate">
+                      {wallet.walletName}
+                    </span>
+                  </span>
+                ) : (
+                  <>
+                    <span className="sm:hidden">Connect</span>
+                    <span className="hidden sm:inline">Connect Wallet</span>
+                  </>
+                )}
+              </Button>
+            </div>
           </div>
 
-          <div className="sf-topbar-right">
-            <span className="sf-pill mono">
-              {provider.label}
-              {provider.tipHeight !== null ? ` · #${provider.tipHeight.toLocaleString()}` : ""}
-            </span>
-
-            <div style={{ position: "relative" }}>
-              {wallet.connected ? (
+          {/* Mobile Navigation Bar */}
+          <div className="grid grid-cols-4 gap-1 border-t border-[var(--hairline)] px-2 py-1.5 md:hidden">
+            {navItems.map((item) => {
+              const Icon = item.icon;
+              const active = route === item.id;
+              return (
                 <button
+                  key={item.id}
                   type="button"
-                  className="sf-btn mono"
-                  onClick={() => setWallet(INITIAL_WALLET)}
-                  title="Disconnect wallet"
-                >
-                  <Wallet size={13} />
-                  {wallet.walletName} ({wallet.networkId === 0 ? "Preprod" : "Mainnet"})
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  className="sf-btn"
-                  onClick={() => setWalletMenuOpen((v) => !v)}
-                >
-                  <Wallet size={13} /> Connect Preprod Wallet
-                </button>
-              )}
-
-              {walletMenuOpen && !wallet.connected && (
-                <div
-                  className="sf-card"
-                  style={{
-                    position: "absolute",
-                    right: 0,
-                    top: "calc(100% + 6px)",
-                    width: 240,
-                    zIndex: 50,
-                    padding: 8,
-                    display: "flex",
-                    flexDirection: "column",
-                    gap: 4,
-                  }}
-                >
-                  {installedWallets.length > 0 ? (
-                    installedWallets.map((w) => (
-                      <button
-                        key={w.id}
-                        type="button"
-                        className="sf-btn"
-                        style={{ justifyContent: "flex-start" }}
-                        onClick={() => handleConnectWallet(w.id)}
-                      >
-                        {w.name}
-                      </button>
-                    ))
-                  ) : (
-                    <div style={{ padding: "8px 10px", fontSize: 12, color: "var(--muted)" }}>
-                      No CIP-30 wallet detected (Eternl / Lace / Nami / Vespr). You can inspect and simulate every flow without a wallet, or install Lace/Eternl on Preprod.
-                    </div>
+                  onClick={() => setRoute(item.id)}
+                  className={cn(
+                    "flex min-w-0 items-center justify-center gap-1 whitespace-nowrap rounded-lg px-1.5 py-1.5 text-[11px] font-medium cursor-pointer",
+                    active
+                      ? "bg-[var(--sand-inset)] text-[var(--ink-primary)]"
+                      : "text-[var(--ink-secondary)]",
                   )}
-                </div>
-              )}
-            </div>
+                >
+                  <Icon className="h-3.5 w-3.5 shrink-0" />
+                  <span className="truncate">{item.label}</span>
+                </button>
+              );
+            })}
           </div>
         </header>
 
-        {/* Edge-case banners: Mainnet mismatch / Wallet error / Provider hint */}
-        {wallet.isMainnetMismatch && (
-          <div className="sf-banner" data-tone="error">
-            <span>
-              Mainnet wallet detected — switch your CIP-30 wallet network to{" "}
-              <strong>Cardano Preprod</strong> before signing transactions.
-            </span>
-            <a
-              href="https://docs.cardano.org/cardano-testnets/tools/faucet"
-              target="_blank"
-              rel="noreferrer"
-              style={{ color: "inherit" }}
-            >
-              Preprod Faucet
-            </a>
-          </div>
-        )}
-
-        {wallet.error && (
-          <div className="sf-banner" data-tone="error">
-            <span>{wallet.error}</span>
-            <button
-              type="button"
-              className="sf-btn"
-              onClick={() => setWallet(INITIAL_WALLET)}
-            >
-              Dismiss
-            </button>
-          </div>
-        )}
-
-        {!wallet.isMainnetMismatch && provider.mode === "readonly-demo" && provider.note && (
-          <div className="sf-banner" data-tone="info">
-            <span>{provider.note}</span>
-            <span className="mono" style={{ color: "var(--muted)" }}>
-              frontend/.env.example
-            </span>
-          </div>
-        )}
-
-        <main className="sf-canvas">
-          {tab === "markets" && (
+        {/* Main Content Canvas */}
+        <main className="mx-auto w-full max-w-[1280px] flex-1 px-4 py-7 sm:px-6 lg:py-8">
+          {route === "markets" && (
             <MarketsView
               markets={markets}
+              selectedMarketId={selectedMarketId}
+              onSelectMarket={setSelectedMarketId}
               nowMs={nowMs}
               feeBps={feeBps}
-              paused={paused}
-              wallet={wallet}
-              onExecuteBuyBond={handleBuyBond}
+              onBuyBond={handleBuyBond}
             />
           )}
-          {tab === "bonds" && (
-            <BondsView
+
+          {route === "portfolio" && (
+            <PortfolioView
               bonds={bonds}
               nowMs={nowMs}
               onClaimBond={handleClaimBond}
-              onListOnSecondary={handleListOnSecondary}
-              onWrapVesting={handleWrapVesting}
+              onListReceipt={handleListReceipt}
+              onGoToMarkets={() => setRoute("markets")}
             />
           )}
-          {tab === "secondary" && (
+
+          {route === "secondary" && (
             <SecondaryView
               listings={listings}
               nowMs={nowMs}
-              secondaryFeeBps={secondaryFeeBps}
-              paused={paused}
-              onBuyReceipt={handleBuyReceipt}
+              onBuyListing={handleBuyListing}
               onCancelListing={handleCancelListing}
             />
           )}
-          {tab === "security" && <SecurityView />}
-          {tab === "protocol" && (
-            <ProtocolView
+
+          {route === "treasury" && (
+            <TreasuryView
+              markets={markets}
               feeBps={feeBps}
-              secondaryFeeBps={secondaryFeeBps}
-              paused={paused}
-              onTogglePause={() => setPaused((p) => !p)}
+              onApplyGovernanceFee={handleApplyGovernanceFee}
+              onOpenInvariants={() => setInvariantsOpen(true)}
             />
           )}
         </main>
+
+        {/* Minimal Grounded Footer with Live Preprod Verification Links */}
+        <footer className="border-t border-[var(--hairline)] bg-[var(--sand-surface)]/60">
+          <div className="mx-auto flex max-w-[1280px] flex-col gap-3 px-4 py-4 text-xs text-[var(--ink-tertiary)] sm:flex-row sm:items-center sm:justify-between sm:px-6">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <span className="font-medium text-[var(--ink-secondary)]">
+                Sandflux Protocol
+              </span>
+              <span>·</span>
+              <span className="font-mono text-[11px]">
+                Plutus V3 · ContractsLibrary v0.2.0
+              </span>
+              {provider.tipSlot !== null && (
+                <>
+                  <span>·</span>
+                  <span className="font-mono text-[11px] tabular">
+                    Preprod Slot {provider.tipSlot.toLocaleString()}
+                  </span>
+                </>
+              )}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-4 font-mono text-[11px]">
+              <a
+                href="https://preprod.cardanoscan.io/address/addr_test1wrsq4tdasextg0rsx2qtmw9ef5kp0kt2saxn2rkj46r7fvc29lnvu"
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 hover:text-[var(--ink-primary)]"
+              >
+                bond_market
+                <ArrowUpRight className="h-3 w-3" />
+              </a>
+              <a
+                href="https://preprod.cardanoscan.io/transaction/de939b62ed9cd691a796bb7524fa24b8a57c73a7e53fea85327b585d6750af0c"
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 hover:text-[var(--ink-primary)]"
+              >
+                BuyBond Tx
+                <ArrowUpRight className="h-3 w-3" />
+              </a>
+              <a
+                href="https://preprod.cardanoscan.io/transaction/f3b7a85a530ddd2ce6c87b6bcc985a9e6cf74dbc84666b7d363b78dca354bdaa"
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 hover:text-[var(--ink-primary)]"
+              >
+                BuyReceipt Tx
+                <ArrowUpRight className="h-3 w-3" />
+              </a>
+            </div>
+          </div>
+        </footer>
+
+        {/* Modals, Command Palette, Drawer, Toasts */}
+        <WalletModal
+          open={walletModalOpen}
+          onClose={() => setWalletModalOpen(false)}
+          wallet={wallet}
+          onConnected={(next) => {
+            setWallet(next);
+            toast.success(`Connected ${next.walletName}`, {
+              description: next.isMainnetMismatch
+                ? "Warning: Switch extension to Cardano Preprod."
+                : "Ready for Cardano Preprod interactions.",
+            });
+          }}
+          onDisconnect={() => {
+            setWallet(INITIAL_WALLET);
+            toast.info("Wallet disconnected");
+          }}
+        />
+
+        <CommandPalette
+          open={cmdOpen}
+          onOpenChange={setCmdOpen}
+          onNavigate={setRoute}
+          onSelectMarket={setSelectedMarketId}
+          onOpenWallet={() => setWalletModalOpen(true)}
+          onToggleTheme={handleToggleTheme}
+          onOpenInvariants={() => setInvariantsOpen(true)}
+          dark={dark}
+          markets={markets}
+          bonds={bonds}
+        />
+
+        <InvariantDrawer
+          open={invariantsOpen}
+          onClose={() => setInvariantsOpen(false)}
+        />
+
+        <Toaster
+          position="bottom-right"
+          theme={dark ? "dark" : "light"}
+          toastOptions={{
+            style: {
+              fontFamily: "var(--font-sans)",
+            },
+          }}
+        />
       </div>
-    </div>
+    </MotionConfig>
   );
 }
+
+export default App;

@@ -4,6 +4,7 @@
 
 Sandflux lets Cardano protocols and DAOs acquire permanent treasury liquidity (ADA, stablecoins, or DEX LP tokens) by selling oracle-free Sequential Dutch Auction (SDA) vested bonds at zero DEX slippage. Buyers receive transferable **Liquid Vesting Receipt NFTs** backed by unmodified `ContractsLibrary/linear_vesting` UTxOs that unlock per second and trade peer-to-peer on a trustless secondary OTC orderbook without creating spot sell pressure.
 
+- **Live Preprod Web App:** [https://sandflux.vercel.app](https://sandflux.vercel.app/)
 - **Live Preprod Atomic 4-Contract `BuyBond` Tx:** [`de939b62...50af0c`](https://preprod.cardanoscan.io/transaction/de939b62ed9cd691a796bb7524fa24b8a57c73a7e53fea85327b585d6750af0c)
 - **Live Preprod Secondary OTC `BuyReceipt` Tx:** [`f3b7a85a...54bdaa`](https://preprod.cardanoscan.io/transaction/f3b7a85a530ddd2ce6c87b6bcc985a9e6cf74dbc84666b7d363b78dca354bdaa)
 - **Formal Protocol Spec & Threat Model (S1–S11):** [`spec/sandflux.md`](spec/sandflux.md)

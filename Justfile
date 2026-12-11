@@ -33,6 +33,11 @@ test-integration:
     @echo '{{BOLD + CYAN}}▶ devnet · integration test · Yaci DevKit{{NORMAL}}'
     @just -f devnet/Justfile test
 
+# --- Frontend (Preprod Trading Terminal) ---
+frontend:
+    @echo '{{BOLD + CYAN}}▶ frontend · starting preprod app · Vite{{NORMAL}}'
+    @cd frontend && npm install --no-fund --no-audit --loglevel=error && npm run dev
+
 # --- Aggregate tasks ---
 build: build-on-chain build-off-chain
     @echo '{{BOLD + GREEN}}✓ Build complete{{NORMAL}}'

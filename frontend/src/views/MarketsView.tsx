@@ -1,12 +1,12 @@
 import { useMemo, useState } from "react";
 import NumberFlow from "@number-flow/react";
 import {
+  ArrowRight,
   ArrowUpRight,
   Check,
   Clock,
   Info,
   ShieldCheck,
-  Sparkles,
   TrendingDown,
 } from "lucide-react";
 import type { MarketItem } from "../data/protocolData";
@@ -605,9 +605,9 @@ export function MarketsView({
                   <>Validating 4 Plutus V3 Contracts...</>
                 ) : (
                   <>
-                    <Sparkles className="h-4 w-4" />
                     Buy {parsedQty > 0n ? parsedQty.toLocaleString() : "0"}{" "}
                     {market.payoutTicker} Bond
+                    <ArrowRight className="h-4 w-4" />
                   </>
                 )}
               </Button>

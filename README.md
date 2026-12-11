@@ -270,6 +270,6 @@ sandflux/
 
 ## Team
 
-- **Fadhil Mustapha (`@JUICEWRLD998`)** — Protocol Architecture, Aiken Plutus V3 Smart Contracts, MeshJS v2 Off-Chain SDK, Preprod Deployment, and Frontend Engineering.
+- **Fadhlullah Mustapha (`@JUICEWRLD998`)** — Protocol Architecture, Aiken Plutus V3 Smart Contracts, MeshJS v2 Off-Chain SDK, Preprod Deployment, and Frontend Engineering.
 
 Built for the **Cardano DevX Hackathon 2026** using `cardano-init` and `ContractsLibrary` v0.2.0. Released under the [MIT License](LICENSE).

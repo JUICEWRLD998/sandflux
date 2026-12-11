@@ -29,6 +29,7 @@ import {
   smartWalletScriptAddress,
   spendingPeriodStateToData,
   walletConfigToData,
+  walletDatumToData,
   walletMintParts,
   walletSpendParts,
 } from "@contracts-library/meshjs";
@@ -358,24 +359,26 @@ export async function launchIssuerSmartWallet(
     ctx.networkId,
   );
 
+  const initialDatum = {
+    spenders: [
+      {
+        scriptHash: s.spenderHash,
+        data: spendingPeriodStateToData({ period: 0, accSpend: 0 }),
+      },
+    ],
+    depositors: [
+      {
+        scriptHash: s.depositorHash,
+        data: proceedsStateToData({ totalRaised: 0n, fillCount: 0n }),
+      },
+    ],
+  };
+
   const parts = walletMintParts({
     script: s.walletScript,
     walletTokenName: deployment.walletTokenName,
     seedUtxo: toMeshUtxo(seed),
-    datum: {
-      spenders: [
-        {
-          scriptHash: s.spenderHash,
-          data: spendingPeriodStateToData({ period: 0, accSpend: 0 }),
-        },
-      ],
-      depositors: [
-        {
-          scriptHash: s.depositorHash,
-          data: proceedsStateToData({ totalRaised: 0n, fillCount: 0n }),
-        },
-      ],
-    },
+    datum: initialDatum,
     admin: { kind: "key", hash: adminKeyHash },
     registerScripts: [s.spenderScript, s.depositorScript],
     networkId: ctx.networkId,
@@ -383,18 +386,24 @@ export async function launchIssuerSmartWallet(
 
   // Bump initial smart_wallet output lovelace to 2.5 ADA to safely cover min-UTxO
   // with both spender and depositor inline datum state entries.
-  const adjustedParts = parts.map((p) => {
+  const adjustedParts: typeof parts = parts.map((p) => {
     if (
       p &&
       typeof p === "object" &&
+      !Array.isArray(p) &&
       "kind" in p &&
-      (p as { kind?: string; label?: string }).kind === "output" &&
-      (p as { label?: string }).label === "wallet"
+      p.kind === "output" &&
+      p.label === "wallet"
     ) {
-      const outPart = p as { value?: Record<string, bigint> };
-      if (outPart.value && typeof outPart.value === "object" && !Array.isArray(outPart.value)) {
-        return { ...p, value: { ...outPart.value, lovelace: 2_500_000n } };
-      }
+      return output({
+        label: "wallet",
+        address: s.walletAddress,
+        value: {
+          lovelace: 2_500_000n,
+          [s.walletPolicyId + deployment.walletTokenName]: 1n,
+        },
+        datum: { type: "inline", data: walletDatumToData(initialDatum) },
+      });
     }
     return p;
   });

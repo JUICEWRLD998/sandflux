@@ -1,0 +1,224 @@
+/**
+ * Deploy Sandflux to Cardano Preprod and execute verifiable live demo transactions:
+ *   1. Launch ContractsLibrary `settings` (2.5% primary fee, 0.5% secondary fee)
+ *   2. Register `receipt_auth` withdraw-0 stake script on-chain
+ *   3. Launch Issuer's ContractsLibrary `smart_wallet` (M-of-N + period limit + `bond_proceeds_depositor`)
+ *   4. Mint demo project token (`sFLUX`) on Preprod
+ *   5. Create live POL Bond Market (`CreateMarket`)
+ *   6. Execute live atomic 4-contract `BuyBond`
+ *   7. Record all script addresses, policy IDs, and Preprod tx hashes to `../deployments/preprod.json`
+ *
+ * Usage:
+ *   Set BLOCKFROST_API_KEY (or DEMETER_API_KEY) + MNEMONIC in `off-chain/.env.local`
+ *   CARDANO_NETWORK=preprod npx tsx scripts/deploy-preprod.ts
+ */
+
+import { resolve } from "node:path";
+import { ForgeScript, mint, output, stringToHex, TxBuilder } from "@meshsdk/core";
+
+import {
+  ADA_ASSET,
+  buyBond,
+  createBondMarket,
+  fetchBondMarkets,
+  getBondMarketInfo,
+  getReceiptSwapInfo,
+  hasBundledBlueprint,
+  launchIssuerSmartWallet,
+  launchIssuerWalletConfig,
+  launchProtocolSettings,
+  linearVestingHash,
+  paymentKeyHashOf,
+  receiptAuthScript,
+  registerReceiptAuth,
+  scriptHashOf,
+  type ProtocolSettings,
+  type SandfluxContext,
+  type SandfluxDeployment,
+} from "../src/index.js";
+import {
+  createProvider,
+  createWalletFromMnemonic,
+  loadEnv,
+  resolveNetwork,
+  saveDeployment,
+  signAndSubmit,
+  waitForTx,
+} from "../src/node.js";
+
+async function main() {
+  if (!hasBundledBlueprint()) {
+    throw new Error("Blueprint missing — run `just build` from repo root first.");
+  }
+  const envRes = loadEnv();
+  if (!envRes.ok) {
+    throw new Error(`Missing env vars: ${envRes.missing.join(", ")}`);
+  }
+  const { env } = envRes;
+  const provider = createProvider(env.provider);
+  const network = await resolveNetwork(env, provider);
+  const wallet = await createWalletFromMnemonic(env.mnemonic, provider, env.networkId);
+  const address = await wallet.getChangeAddress();
+  const keyHash = paymentKeyHashOf(address);
+
+  const ctx: SandfluxContext = {
+    provider,
+    wallet,
+    network,
+    networkId: env.networkId,
+  };
+
+  console.log(`Deploying Sandflux on ${env.network} as ${address}...`);
+
+  // 1. Protocol Settings
+  const initialSettings: ProtocolSettings = {
+    feeBps: 250,
+    secondaryFeeBps: 50,
+    feeTreasury: address,
+    maxTxWindowMs: 300_000,
+    minVestingMs: 60_000,
+    paused: false,
+  };
+  const settingsRes = await launchProtocolSettings(ctx, initialSettings, 0);
+  const settingsTx = await signAndSubmit(settingsRes.built);
+  console.log("  [1/6] Protocol Settings launched:", settingsTx);
+  await waitForTx(provider, settingsTx);
+
+  // 2. Register receipt_auth stake script
+  const regBuilt = await registerReceiptAuth(ctx);
+  const regTx = await signAndSubmit(regBuilt);
+  console.log("  [2/6] receipt_auth stake credential registered:", regTx);
+  await waitForTx(provider, regTx);
+
+  const marketInfo = getBondMarketInfo(settingsRes.ref, env.networkId);
+  const swapInfo = getReceiptSwapInfo(settingsRes.ref, env.networkId);
+  const receiptAuthHash = scriptHashOf(receiptAuthScript());
+
+  // 3. Issuer Smart Wallet (WalletConfig + smart_wallet + spender + bond_proceeds_depositor)
+  const walletCfg = await launchIssuerWalletConfig(ctx, [keyHash], 1, 0);
+  const walletCfgTx = await signAndSubmit(walletCfg.built);
+  console.log("  [3a/6] Issuer Smart Wallet M-of-N config launched:", walletCfgTx);
+  await waitForTx(provider, walletCfgTx);
+
+  const swRes = await launchIssuerSmartWallet(ctx, {
+    walletSettingsDeployment: walletCfg.settingsDeployment,
+    bondMarketHash: marketInfo.hash,
+    members: [keyHash],
+    threshold: 1,
+    periodIntervalMs: 86_400_000,
+    periodMaxSpendLovelace: 500_000_000,
+    quoteAsset: ADA_ASSET,
+  });
+  const swTx = await signAndSubmit(swRes.built);
+  console.log("  [3b/6] Issuer Smart Wallet minted:", swTx);
+  await waitForTx(provider, swTx);
+
+  // 4. Mint demo project token sFLUX
+  const tokenNameHex = stringToHex("sFLUX");
+  const nativeScript = ForgeScript.withOneSignature(address);
+  const mintBuilder = new TxBuilder({ network, provider });
+  const mintBuilt = await mintBuilder.build(
+    [
+      mint.native({
+        script: nativeScript,
+        assets: { [tokenNameHex]: 100_000n },
+      }),
+      output({ address, value: [{ unit: "lovelace", quantity: "2000000" }] }),
+    ],
+    { payer: wallet },
+  );
+  const mintTx = await signAndSubmit(mintBuilt);
+  console.log("  [4/6] Demo token sFLUX minted:", mintTx);
+  await waitForTx(provider, mintTx);
+
+  const utxos = await provider.fetchAddressUTxOs(address);
+  const tokenUnit = utxos
+    .flatMap((u) => u.output.amount)
+    .find((a) => a.unit.endsWith(tokenNameHex))?.unit;
+  if (!tokenUnit) throw new Error("Minted sFLUX token not found in deployer wallet");
+  const tokenPolicy = tokenUnit.slice(0, 56);
+
+  // 5. Create live POL Bond Market
+  const marketRes = await createBondMarket(ctx, {
+    settingsRef: settingsRes.ref,
+    treasury: {
+      kind: "smartWallet",
+      policy: swRes.walletPolicyId,
+      name: swRes.deployment.walletTokenName,
+    },
+    payoutAsset: { policy: tokenPolicy, name: tokenNameHex },
+    quoteAsset: ADA_ASSET,
+    capacity: 50_000n,
+    maxPayoutPerTx: 5_000n,
+    minPrice: 400_000_000_000n, // 0.40 ADA / sFLUX
+    maxPrice: 1_500_000_000_000n, // 1.50 ADA / sFLUX
+    initialPrice: 800_000_000_000n, // 0.80 ADA / sFLUX
+    decayPerSec: 200_000_000n,
+    bumpPerUnit: 1_000_000_000n,
+    vestingDurationMs: 300_000, // 5 min vesting for live judge demos!
+    recoveryGraceMs: 86_400_000,
+    marketDurationMs: 14 * 86_400_000,
+  });
+  const createMarketTx = await signAndSubmit(marketRes.built);
+  console.log("  [5/6] Live POL Bond Market created:", createMarketTx);
+  await waitForTx(provider, createMarketTx);
+
+  // 6. Execute live atomic 4-contract BuyBond
+  const markets = await fetchBondMarkets(provider, marketInfo.address, env.networkId);
+  const liveMarket = markets.find((m) => m.datum.marketId === marketRes.marketId);
+  if (!liveMarket) throw new Error("Newly created bond market UTxO not found");
+
+  const buyRes = await buyBond(ctx, {
+    settingsRef: settingsRes.ref,
+    marketUtxo: liveMarket.utxo,
+    payoutQty: 50n,
+    issuerWalletDeployment: swRes.deployment,
+  });
+  const buyTx = await signAndSubmit(buyRes.built);
+  console.log("  [6/6] Live atomic 4-contract BuyBond confirmed:", buyTx);
+  await waitForTx(provider, buyTx);
+
+  const deployment: SandfluxDeployment & {
+    demoToken: { policy: string; name: string; ticker: string };
+    liveMarketId: string;
+    txs: Record<string, string>;
+  } = {
+    network: env.network,
+    networkId: env.networkId,
+    protocolSettings: settingsRes.deployment,
+    settingsRef: settingsRes.ref,
+    linearVestingHash: linearVestingHash(),
+    receiptAuthHash,
+    bondMarketHash: marketInfo.hash,
+    bondMarketAddress: marketInfo.address,
+    receiptSwapHash: swapInfo.hash,
+    receiptSwapAddress: swapInfo.address,
+    issuerWallet: {
+      ...swRes.deployment,
+      walletPolicyId: swRes.walletPolicyId,
+      walletAddress: swRes.walletAddress,
+      depositorHash: swRes.depositorHash,
+      spenderHash: swRes.spenderHash,
+    },
+    demoToken: { policy: tokenPolicy, name: tokenNameHex, ticker: "sFLUX" },
+    liveMarketId: marketRes.marketId,
+    txs: {
+      settingsLaunch: settingsTx,
+      receiptAuthRegister: regTx,
+      walletConfigLaunch: walletCfgTx,
+      issuerSmartWalletMint: swTx,
+      demoTokenMint: mintTx,
+      createMarket: createMarketTx,
+      buyBond: buyTx,
+    },
+  };
+
+  const outPath = resolve("..", "deployments", `${env.network}.json`);
+  saveDeployment(deployment, outPath);
+  console.log(`Saved deployment manifest to ${outPath}`);
+}
+
+main().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});

@@ -1,11 +1,16 @@
-// Library entry point. Re-exports the framework-agnostic core so the package
-// can be imported from a backend or a frontend:
-//
-//   import { GiftCardContract, ProtocolSettings } from "sandflux-off-chain";
-//
-// Node-only helpers (reading the blueprint from disk, building a wallet from
-// environment variables, persisting the Settings deployment) live behind the
-// "sandflux-off-chain/node" subpath so they never reach a browser
-// bundle.
-export * from "./contract.js";
-export * from "./settings.js";
+/**
+ * Sandflux off-chain SDK — browser-safe root entry point.
+ *
+ * All on-chain contracts are read through the CIP-57 blueprint inlined at build
+ * time (`blueprint/plutus.json`) plus `@contracts-library/meshjs` v0.2.0.
+ */
+
+export * from "./types.js";
+export * from "./pricing.js";
+export * from "./codec.js";
+export * from "./scripts.js";
+export * from "./protocol.js";
+export * from "./market.js";
+export * from "./vesting.js";
+export * from "./secondary.js";
+export * from "./attacks.js";

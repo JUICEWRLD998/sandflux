@@ -19,8 +19,10 @@ import { ForgeScript, mint, output, stringToHex, TxBuilder } from "@meshsdk/core
 import {
   ADA_ASSET,
   buyBond,
+  buyReceipt,
   createBondMarket,
   fetchBondMarkets,
+  fetchListings,
   getBondMarketInfo,
   getReceiptSwapInfo,
   hasBundledBlueprint,
@@ -28,6 +30,7 @@ import {
   launchIssuerWalletConfig,
   launchProtocolSettings,
   linearVestingHash,
+  listReceipt,
   paymentKeyHashOf,
   publishReferenceScript,
   receiptAuthScript,
@@ -70,6 +73,32 @@ async function main() {
   };
 
   console.log(`Deploying Sandflux on ${env.network} as ${address}...`);
+
+  // 0. Ensure deployer wallet is funded and has a dedicated collateral UTxO (>= 2 UTxOs)
+  let initUtxos = await provider.fetchAddressUTxOs(address).catch(() => []);
+  for (let waitTry = 0; initUtxos.length === 0 && waitTry < 24; waitTry++) {
+    console.log("  Waiting for Preprod faucet UTxO to confirm (5s)...");
+    await new Promise((r) => setTimeout(r, 5000));
+    initUtxos = await provider.fetchAddressUTxOs(address).catch(() => []);
+  }
+  if (initUtxos.length === 0) {
+    throw new Error(`No UTxOs found at ${address} on ${env.network}. Fund via Preprod faucet first.`);
+  }
+  if (initUtxos.length < 3) {
+    console.log("  [0/9] Splitting dedicated collateral + seed UTxOs...");
+    const splitBuilder = new TxBuilder({ network, provider });
+    const splitBuilt = await splitBuilder.build(
+      [
+        output({ address, value: [{ unit: "lovelace", quantity: "10000000" }] }),
+        output({ address, value: [{ unit: "lovelace", quantity: "15000000" }] }),
+        output({ address, value: [{ unit: "lovelace", quantity: "15000000" }] }),
+      ],
+      { payer: wallet },
+    );
+    const splitTx = await signAndSubmit(splitBuilt);
+    console.log("        UTxO split tx:", splitTx);
+    await waitForTx(provider, splitTx);
+  }
 
   // 1. Protocol Settings
   const initialSettings: ProtocolSettings = {
@@ -200,9 +229,39 @@ async function main() {
   console.log("  [6/6] Live atomic 4-contract BuyBond confirmed:", buyTx);
   await waitForTx(provider, buyTx);
 
+  // 7. Live Secondary OTC ListReceipt + BuyReceipt so receipt_swap also has live Preprod history!
+  const listRes = await listReceipt(ctx, {
+    settingsRef: settingsRes.ref,
+    bondId: buyRes.bondId,
+    askAsset: ADA_ASSET,
+    askAmount: 40_000_000n,
+  });
+  const listTx = await signAndSubmit(listRes.built);
+  console.log("  [7a] Live receipt_swap ListReceipt confirmed:", listTx);
+  await waitForTx(provider, listTx);
+
+  const liveListings = await fetchListings(provider, swapInfo.address, env.networkId);
+  const myListing = liveListings.find((l) => l.datum.bondId === buyRes.bondId);
+  let buyReceiptTx = "";
+  if (myListing) {
+    const brRes = await buyReceipt(ctx, {
+      settingsRef: settingsRes.ref,
+      listingUtxo: myListing.utxo,
+    });
+    buyReceiptTx = await signAndSubmit(brRes.built);
+    console.log("  [7b] Live receipt_swap BuyReceipt confirmed:", buyReceiptTx);
+    await waitForTx(provider, buyReceiptTx);
+  }
+
   const deployment: SandfluxDeployment & {
     demoToken: { policy: string; name: string; ticker: string };
     liveMarketId: string;
+    liveBondId: string;
+    liveVestingAddress: string;
+    referenceScripts: {
+      bondMarket: { txHash: string; outputIndex: number };
+      receiptAuth: { txHash: string; outputIndex: number };
+    };
     txs: Record<string, string>;
   } = {
     network: env.network,
@@ -224,14 +283,30 @@ async function main() {
     },
     demoToken: { policy: tokenPolicy, name: tokenNameHex, ticker: "sFLUX" },
     liveMarketId: marketRes.marketId,
+    liveBondId: buyRes.bondId,
+    liveVestingAddress: buyRes.vestingAddress,
+    referenceScripts: {
+      bondMarket: {
+        txHash: mRefTx,
+        outputIndex: marketScriptRefUtxo?.input.outputIndex ?? 0,
+      },
+      receiptAuth: {
+        txHash: rRefTx,
+        outputIndex: receiptAuthRefUtxo?.input.outputIndex ?? 0,
+      },
+    },
     txs: {
       settingsLaunch: settingsTx,
       receiptAuthRegister: regTx,
+      bondMarketRefScript: mRefTx,
+      receiptAuthRefScript: rRefTx,
       walletConfigLaunch: walletCfgTx,
       issuerSmartWalletMint: swTx,
       demoTokenMint: mintTx,
       createMarket: createMarketTx,
       buyBond: buyTx,
+      listReceipt: listTx,
+      ...(buyReceiptTx ? { buyReceipt: buyReceiptTx } : {}),
     },
   };
 

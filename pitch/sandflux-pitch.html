@@ -2,398 +2,1723 @@
 <html lang="en">
 <head>
 <meta charset="utf-8" />
-<title>Sandflux — Cardano DevX Hackathon 2026 Pitch</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Sandflux — Cardano DevX Hackathon 2026 Pitch Deck</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&family=Geist+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
 <style>
-  @page { size: 1280px 720px; margin: 0; }
-  * { box-sizing: border-box; }
-  body {
+  /* =========================================================
+     SANDFLUX DESIGN TOKENS — Institutional POL & Vesting Deck
+     Matches frontend/src/styles/sandflux.css (Light + Obsidian)
+     ========================================================= */
+  :root {
+    --sand-canvas: #f7f7f5;
+    --sand-surface: #ffffff;
+    --sand-inset: #f0f0ec;
+    --ink-primary: #111318;
+    --ink-secondary: #474e5c;
+    --ink-tertiary: #6b7280;
+    --hairline: rgba(17, 19, 24, 0.09);
+    --hairline-strong: rgba(17, 19, 24, 0.16);
+
+    --obsidian-canvas: #0b0d11;
+    --obsidian-surface: #12161f;
+    --obsidian-raised: #171c28;
+    --obsidian-hairline: rgba(255, 255, 255, 0.09);
+    --obsidian-hairline-strong: rgba(255, 255, 255, 0.16);
+    --dark-ink-primary: #f5f7fa;
+    --dark-ink-secondary: #aeb6c5;
+    --dark-ink-tertiary: #7d8799;
+
+    --accent: #1d4ed8;
+    --accent-soft: rgba(29, 78, 216, 0.08);
+    --accent-border: rgba(29, 78, 216, 0.24);
+    --accent-bright: #3b82f6;
+    --accent-bright-soft: rgba(59, 130, 246, 0.14);
+    --accent-bright-border: rgba(59, 130, 246, 0.34);
+
+    --yield: #047857;
+    --yield-soft: rgba(4, 120, 87, 0.09);
+    --yield-border: rgba(4, 120, 87, 0.24);
+    --yield-bright: #34d399;
+    --yield-bright-soft: rgba(52, 211, 153, 0.13);
+    --yield-bright-border: rgba(52, 211, 153, 0.3);
+
+    --vesting: #b45309;
+    --vesting-soft: rgba(180, 83, 9, 0.09);
+    --vesting-border: rgba(180, 83, 9, 0.24);
+    --vesting-bright: #fbbf24;
+    --vesting-bright-soft: rgba(251, 191, 36, 0.13);
+
+    --danger: #be123c;
+    --danger-soft: rgba(190, 18, 60, 0.08);
+    --danger-border: rgba(190, 18, 60, 0.22);
+    --danger-bright: #fb7185;
+
+    --font-sans: "Geist", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    --font-mono: "Geist Mono", "Cascadia Mono", Consolas, monospace;
+  }
+
+  @page {
+    size: 1280px 720px;
     margin: 0;
-    background: #131217;
-    color: #ffffff;
-    font-family: "Segoe UI", "Public Sans", -apple-system, sans-serif;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  html, body {
+    width: 1280px;
+    background: #1c1f26;
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
+
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .mono {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* =========================================================
+     SLIDE FRAME (Exact 1280x720 16:9 canvas)
+     ========================================================= */
   .slide {
     width: 1280px;
     height: 720px;
-    padding: 56px 72px;
-    background: #131217;
+    padding: 44px 58px 34px;
     position: relative;
+    overflow: hidden;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    border-bottom: 1px solid #222224;
     page-break-after: always;
+    break-after: page;
   }
+
+  .slide:last-child {
+    page-break-after: auto;
+    break-after: auto;
+  }
+
+  .slide-light {
+    background: var(--sand-canvas);
+    color: var(--ink-primary);
+  }
+
+  .slide-dark {
+    background: var(--obsidian-canvas);
+    color: var(--dark-ink-primary);
+  }
+
+  /* Subtle architectural dot/grid backdrop for dark hero slides */
+  .hero-grid-bg::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(to right, rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+    background-size: 48px 48px;
+    pointer-events: none;
+  }
+
+  .hero-glow {
+    position: absolute;
+    width: 680px;
+    height: 680px;
+    border-radius: 9999px;
+    background: radial-gradient(circle, rgba(59, 130, 246, 0.16) 0%, rgba(59, 130, 246, 0.04) 42%, transparent 70%);
+    top: -190px;
+    right: -130px;
+    pointer-events: none;
+  }
+
+  .hero-glow-emerald {
+    position: absolute;
+    width: 520px;
+    height: 520px;
+    border-radius: 9999px;
+    background: radial-gradient(circle, rgba(52, 211, 153, 0.11) 0%, transparent 68%);
+    bottom: -220px;
+    left: -120px;
+    pointer-events: none;
+  }
+
+  .slide-content {
+    position: relative;
+    z-index: 2;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* =========================================================
+     HEADER & TYPOGRAPHY
+     ========================================================= */
+  .top-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+  }
+
   .kicker {
-    font-family: Consolas, "IBM Plex Mono", monospace;
-    font-size: 13px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    font-weight: 600;
     letter-spacing: 0.08em;
-    color: #e59a3c;
     text-transform: uppercase;
-    margin-bottom: 12px;
+    color: var(--accent);
   }
+
+  .slide-dark .kicker {
+    color: var(--accent-bright);
+  }
+
+  .kicker-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 999px;
+    background: currentColor;
+  }
+
+  .section-pill {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 500;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: var(--sand-inset);
+    border: 1px solid var(--hairline);
+    color: var(--ink-secondary);
+  }
+
+  .slide-dark .section-pill {
+    background: rgba(255, 255, 255, 0.05);
+    border-color: var(--obsidian-hairline);
+    color: var(--dark-ink-secondary);
+  }
+
   h1 {
-    margin: 0;
     font-size: 46px;
     font-weight: 700;
-    letter-spacing: -0.025em;
-    line-height: 1.12;
+    letter-spacing: -0.032em;
+    line-height: 1.09;
   }
+
   h2 {
-    margin: 0 0 10px;
-    font-size: 32px;
+    font-size: 29px;
     font-weight: 700;
-    letter-spacing: -0.02em;
-    line-height: 1.18;
+    letter-spacing: -0.026em;
+    line-height: 1.16;
+    margin-bottom: 6px;
   }
-  .lead {
-    font-size: 18px;
-    color: #b4b6bc;
-    line-height: 1.5;
-    max-width: 960px;
-    margin: 14px 0 0;
+
+  .subtitle {
+    font-size: 15px;
+    line-height: 1.48;
+    color: var(--ink-secondary);
+    max-width: 980px;
   }
-  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; margin-top: 24px; }
-  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; margin-top: 24px; }
-  .card {
-    background: #171719;
-    border: 1px solid #26262a;
+
+  .slide-dark .subtitle {
+    color: var(--dark-ink-secondary);
+  }
+
+  /* =========================================================
+     CARDS, BADGES & STRUCTURAL BLOCKS
+     ========================================================= */
+  .card-light {
+    background: var(--sand-surface);
+    border: 1px solid var(--hairline);
+    border-radius: 12px;
+    padding: 18px 20px;
+    box-shadow: 0 1px 2px rgba(17, 19, 24, 0.04), 0 4px 12px -4px rgba(17, 19, 24, 0.04);
+  }
+
+  .card-inset {
+    background: var(--sand-inset);
+    border: 1px solid var(--hairline);
+    border-radius: 10px;
+    padding: 14px 16px;
+  }
+
+  .card-dark {
+    background: var(--obsidian-surface);
+    border: 1px solid var(--obsidian-hairline);
+    border-radius: 12px;
+    padding: 18px 20px;
+  }
+
+  .card-dark-raised {
+    background: var(--obsidian-raised);
+    border: 1px solid var(--obsidian-hairline-strong);
+    border-radius: 12px;
+    padding: 16px 18px;
+  }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    font-weight: 600;
+    padding: 3px 8px;
     border-radius: 6px;
-    padding: 22px 24px;
+    letter-spacing: 0.02em;
   }
-  .card-title { font-size: 15px; font-weight: 600; color: #ffffff; margin: 0 0 8px; }
-  .card-val { font-family: Consolas, monospace; font-size: 30px; font-weight: 700; color: #e59a3c; margin: 4px 0; }
-  .card-val.pos { color: #5fc39c; }
-  .card-val.neg { color: #e5566f; }
-  .muted { color: #8a8c92; font-size: 13.5px; line-height: 1.5; }
-  .mono { font-family: Consolas, "IBM Plex Mono", monospace; }
-  table { width: 100%; border-collapse: collapse; margin-top: 18px; font-size: 13.5px; }
-  th { text-align: left; padding: 10px 12px; color: #8a8c92; border-bottom: 1px solid #2d2d33; font-weight: 600; }
-  td { padding: 11px 12px; border-bottom: 1px solid #1e1e23; color: #e5e6ea; }
-  td.num, th.num { text-align: right; font-family: Consolas, monospace; }
+
+  .badge-blue {
+    background: var(--accent-soft);
+    color: var(--accent);
+    border: 1px solid var(--accent-border);
+  }
+
+  .badge-green {
+    background: var(--yield-soft);
+    color: var(--yield);
+    border: 1px solid var(--yield-border);
+  }
+
+  .badge-red {
+    background: var(--danger-soft);
+    color: var(--danger);
+    border: 1px solid var(--danger-border);
+  }
+
+  .badge-amber {
+    background: var(--vesting-soft);
+    color: var(--vesting);
+    border: 1px solid var(--vesting-border);
+  }
+
+  .slide-dark .badge-blue {
+    background: var(--accent-bright-soft);
+    color: #93c5fd;
+    border-color: var(--accent-bright-border);
+  }
+
+  .slide-dark .badge-green {
+    background: var(--yield-bright-soft);
+    color: var(--yield-bright);
+    border-color: var(--yield-bright-border);
+  }
+
+  .slide-dark .badge-amber {
+    background: var(--vesting-bright-soft);
+    color: var(--vesting-bright);
+    border-color: rgba(251, 191, 36, 0.3);
+  }
+
+  /* =========================================================
+     FOOTER
+     ========================================================= */
   .footer {
+    position: relative;
+    z-index: 2;
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding-top: 16px;
-    border-top: 1px solid #222224;
-    font-size: 12px;
-    color: #8a8c92;
+    padding-top: 12px;
+    margin-top: 14px;
+    border-top: 1px solid var(--hairline);
+    font-size: 11.5px;
+    color: var(--ink-tertiary);
   }
-  .accent-bar { width: 56px; height: 2px; background: #e59a3c; margin-bottom: 20px; }
-  ul { margin: 10px 0 0; padding-left: 18px; color: #c7c9cf; line-height: 1.65; font-size: 15px; }
-  pre {
-    margin: 14px 0 0;
-    padding: 18px 20px;
-    background: #0e0e11;
-    border: 1px solid #26262a;
-    border-radius: 6px;
-    font-family: Consolas, monospace;
-    font-size: 13px;
-    line-height: 1.55;
-    color: #d7d9df;
+
+  .slide-dark .footer {
+    border-top-color: var(--obsidian-hairline);
+    color: var(--dark-ink-tertiary);
+  }
+
+  .footer-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 600;
+    color: var(--ink-secondary);
+  }
+
+  .slide-dark .footer-brand {
+    color: var(--dark-ink-secondary);
+  }
+
+  .page-num {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    font-weight: 600;
+  }
+
+  /* =========================================================
+     LAYOUT HELPERS
+     ========================================================= */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  .flex-row { display: flex; align-items: center; gap: 12px; }
+  .mt-12 { margin-top: 12px; }
+  .mt-16 { margin-top: 16px; }
+  .mt-20 { margin-top: 20px; }
+
+  /* =========================================================
+     TABLES
+     ========================================================= */
+  table.clean-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12.5px;
+  }
+
+  table.clean-table th {
+    text-align: left;
+    padding: 8px 10px;
+    font-size: 10.5px;
+    font-family: var(--font-mono);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--ink-tertiary);
+    border-bottom: 1px solid var(--hairline-strong);
+    font-weight: 600;
+  }
+
+  table.clean-table td {
+    padding: 9px 10px;
+    border-bottom: 1px solid var(--hairline);
+    color: var(--ink-primary);
+    vertical-align: middle;
+  }
+
+  table.clean-table td.num, table.clean-table th.num {
+    text-align: right;
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  table.clean-table tr.highlight-row td {
+    background: var(--accent-soft);
+    font-weight: 600;
+  }
+
+  /* Browser mockup frame for screenshots */
+  .browser-frame {
+    background: #171c28;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 12px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 18px 36px -14px rgba(0, 0, 0, 0.65);
+  }
+
+  .browser-bar {
+    height: 26px;
+    padding: 0 10px;
+    background: #0f131b;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+  }
+
+  .browser-dots {
+    display: flex;
+    gap: 5px;
+  }
+
+  .browser-dots span {
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.22);
+  }
+
+  .browser-title {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: #9ba5b8;
+  }
+
+  .browser-img-wrap {
+    flex: 1;
+    overflow: hidden;
+    background: #f7f7f5;
+    position: relative;
+  }
+
+  .browser-img-wrap img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: top center;
+    display: block;
   }
 </style>
 </head>
 <body>
 
-<!-- SLIDE 1: TITLE -->
-<section class="slide">
-  <div>
-    <div class="kicker">Cardano DevX Hackathon 2026 · DeFi Infrastructure</div>
-    <div class="accent-bar"></div>
-    <h1>Sandflux</h1>
-    <h2 style="color:#e59a3c; font-weight:500; margin-top:10px;">Oracle-Free POL Bonding &amp; Liquid Vesting Exchange for Cardano</h2>
-    <p class="lead">
-      Cardano protocols raise permanent ADA, stablecoins, and Protocol-Owned Liquidity (POL) at zero DEX slippage by selling oracle-free Sequential Dutch Auction vested bonds — while buyers receive transferable Receipt NFTs backed by unmodified <span class="mono">ContractsLibrary/linear_vesting</span>.
+<!-- =====================================================================
+     SLIDE 1: COVER — EXECUTIVE HERO (DARK OBSIDIAN)
+     ===================================================================== -->
+<section class="slide slide-dark hero-grid-bg">
+  <div class="hero-glow"></div>
+  <div class="hero-glow-emerald"></div>
+
+  <div class="slide-content" style="justify-content: space-between;">
+    <!-- Top Brand Bar -->
+    <div style="display:flex; align-items:center; justify-content:space-between;">
+      <div style="display:flex; align-items:center; gap:12px;">
+        <svg width="36" height="36" viewBox="0 0 32 32" fill="none">
+          <rect width="32" height="32" rx="8" fill="#171c28" stroke="rgba(255,255,255,0.16)" stroke-width="1"/>
+          <path d="M9.5 8.5h13l-5.7 7.5 5.7 7.5h-13l5.7-7.5-5.7-7.5z" fill="#3b82f6"/>
+        </svg>
+        <div>
+          <div style="font-size:19px; font-weight:700; letter-spacing:-0.02em; color:#ffffff;">Sandflux</div>
+          <div class="mono" style="font-size:10.5px; color:#8b95a7;">CARDANO POL BONDING &amp; LIQUID VESTING</div>
+        </div>
+      </div>
+      <div style="display:flex; gap:10px; align-items:center;">
+        <span class="badge badge-green">● Live on Cardano Preprod</span>
+        <span class="section-pill">Cardano DevX Hackathon 2026</span>
+      </div>
+    </div>
+
+    <!-- Center Split Hero -->
+    <div style="display:grid; grid-template-columns: 1.32fr 0.88fr; gap: 36px; align-items: center; margin-top: 8px;">
+      <div>
+        <div class="kicker" style="margin-bottom: 14px;">
+          <span class="kicker-dot"></span>
+          DeFi Treasury Infrastructure · Plutus V3 + ContractsLibrary v0.2.0
+        </div>
+        <h1 style="color:#ffffff;">
+          Turn Protocol Tokens Into<br/>
+          <span style="color:#60a5fa;">Permanent Liquidity</span> —<br/>
+          Without Dumping on DEXs.
+        </h1>
+        <p class="subtitle" style="margin-top: 18px; font-size: 16px; max-width: 650px; color: #b8c0cf;">
+          Sandflux lets Cardano DAOs and DeFi protocols acquire permanent <strong style="color:#fff;">ADA, stablecoin, and LP treasury reserves</strong> through oracle-free Sequential Dutch Auction bonds — while buyers receive tradeable <strong style="color:#fff;">Liquid Vesting Receipt NFTs</strong> backed by unmodified <span class="mono" style="color:#93c5fd;">ContractsLibrary/linear_vesting</span>.
+        </p>
+        <div style="display:flex; gap:12px; margin-top: 22px; flex-wrap:wrap;">
+          <a href="https://sandflux.vercel.app" style="display:inline-flex; align-items:center; gap:8px; background:#2563eb; color:#fff; font-size:13px; font-weight:600; padding:9px 16px; border-radius:8px;">
+            Live App: sandflux.vercel.app ↗
+          </a>
+          <a href="https://github.com/JUICEWRLD998/sandflux" style="display:inline-flex; align-items:center; gap:8px; background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.16); color:#e2e8f0; font-size:13px; font-weight:500; padding:9px 16px; border-radius:8px;">
+            github.com/JUICEWRLD998/sandflux
+          </a>
+        </div>
+      </div>
+
+      <!-- Right: Clean 3-Layer Mechanism Summary Card -->
+      <div class="card-dark-raised" style="padding: 22px 24px;">
+        <div class="mono" style="font-size:10.5px; color:#60a5fa; letter-spacing:0.08em; text-transform:uppercase; margin-bottom:14px;">
+          THE SANDFLUX PRIMITIVE IN 10 SECONDS
+        </div>
+        <div style="display:flex; flex-direction:column; gap:13px;">
+          <div style="display:flex; gap:12px; align-items:flex-start;">
+            <div class="mono" style="width:24px; height:24px; border-radius:6px; background:rgba(59,130,246,0.18); color:#93c5fd; font-size:12px; font-weight:700; display:flex; align-items:center; justify-content:center; flex-shrink:0;">1</div>
+            <div>
+              <div style="font-size:13.5px; font-weight:600; color:#fff;">Oracle-Free POL Bonding</div>
+              <div style="font-size:12px; color:#9ba5b8; line-height:1.45; margin-top:2px;">Auction price decays per second until filled, then bumps linearly — zero price oracles or DEX slippage.</div>
+            </div>
+          </div>
+          <div style="height:1px; background:rgba(255,255,255,0.07);"></div>
+          <div style="display:flex; gap:12px; align-items:flex-start;">
+            <div class="mono" style="width:24px; height:24px; border-radius:6px; background:rgba(52,211,153,0.16); color:#34d399; font-size:12px; font-weight:700; display:flex; align-items:center; justify-content:center; flex-shrink:0;">2</div>
+            <div>
+              <div style="font-size:13.5px; font-weight:600; color:#fff;">Liquid Vesting Receipt NFTs</div>
+              <div style="font-size:12px; color:#9ba5b8; line-height:1.45; margin-top:2px;">Every bond is an independent UTxO streaming per second. Hold to claim or sell early on secondary OTC.</div>
+            </div>
+          </div>
+          <div style="height:1px; background:rgba(255,255,255,0.07);"></div>
+          <div style="display:flex; gap:12px; align-items:flex-start;">
+            <div class="mono" style="width:24px; height:24px; border-radius:6px; background:rgba(251,191,36,0.16); color:#fbbf24; font-size:12px; font-weight:700; display:flex; align-items:center; justify-content:center; flex-shrink:0;">3</div>
+            <div>
+              <div style="font-size:13.5px; font-weight:600; color:#fff;">Governed Smart-Wallet Treasury</div>
+              <div style="font-size:12px; color:#9ba5b8; line-height:1.45; margin-top:2px;">Net bond proceeds route atomically into M-of-N spend-capped <span class="mono" style="color:#e2e8f0;">smart_wallet</span> vaults.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom 4 KPI Strip -->
+    <div class="grid-4" style="margin-top: 20px;">
+      <div class="card-dark" style="padding: 14px 18px;">
+        <div style="font-size:11px; color:#8b95a7; font-weight:500;">Atomic Composition</div>
+        <div class="mono" style="font-size:24px; font-weight:700; color:#60a5fa; margin:3px 0;">4-in-1 Tx</div>
+        <div style="font-size:11.5px; color:#9ba5b8;">3 unmodified ContractsLibrary contracts + 4 new V3 validators</div>
+      </div>
+      <div class="card-dark" style="padding: 14px 18px;">
+        <div style="font-size:11px; color:#8b95a7; font-weight:500;">On-Chain Fee Capture</div>
+        <div class="mono" style="font-size:24px; font-weight:700; color:#34d399; margin:3px 0;">2.5% + 0.5%</div>
+        <div style="font-size:11.5px; color:#9ba5b8;">Primary bonding fee + secondary Receipt OTC trade fee</div>
+      </div>
+      <div class="card-dark" style="padding: 14px 18px;">
+        <div style="font-size:11px; color:#8b95a7; font-weight:500;">Break-Even Volume</div>
+        <div class="mono" style="font-size:24px; font-weight:700; color:#ffffff; margin:3px 0;">$96k / yr</div>
+        <div style="font-size:11.5px; color:#9ba5b8;">~$200/mo lean infra; profitable from 1 small DAO pilot</div>
+      </div>
+      <div class="card-dark" style="padding: 14px 18px;">
+        <div style="font-size:11px; color:#8b95a7; font-weight:500;">Verification Status</div>
+        <div class="mono" style="font-size:24px; font-weight:700; color:#fbbf24; margin:3px 0;">453 Checks</div>
+        <div style="font-size:11.5px; color:#9ba5b8;">11 Preprod txs · 7 Yaci E2E · S1–S11 threat coverage</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">
+    <span class="footer-brand">Built by Fadhlullah Mustapha (@JUICEWRLD998) · MIT License</span>
+    <span>Built with cardano-init &amp; ContractsLibrary v0.2.0</span>
+    <span class="page-num">01 / 10</span>
+  </div>
+</section>
+
+
+<!-- =====================================================================
+     SLIDE 2: THE PROBLEM & MEASURED CARDANO GAP (LIGHT)
+     ===================================================================== -->
+<section class="slide slide-light">
+  <div class="slide-content">
+    <div class="top-meta">
+      <div class="kicker"><span class="kicker-dot"></span>01 · The Problem &amp; Measured Ecosystem Gap</div>
+      <span class="section-pill">Why Cardano Needs This Now</span>
+    </div>
+    <h2>Cardano Protocols Rent Mercenary Liquidity — And Trap Vesting Holders</h2>
+    <p class="subtitle">
+      Today, Cardano DAOs bleed treasury tokens paying farmers who sell immediately, while locked vesting beneficiaries have zero secondary exit. The 2026 AlphaGrowth audit flags our exact three target primitives as Cardano's weakest DeFi categories.
     </p>
+
+    <div style="display:grid; grid-template-columns: 1.02fr 1.12fr; gap: 22px; margin-top: 18px; flex: 1;">
+      <!-- Left Column: Plain-English Problem Breakdown -->
+      <div style="display:flex; flex-direction:column; gap:14px;">
+        <div class="card-light" style="border-left: 4px solid var(--danger); padding: 16px 18px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+            <span style="font-size:14.5px; font-weight:700;">1. The Liquidity Mining Treadmill</span>
+            <span class="badge badge-red">Rented TVL</span>
+          </div>
+          <p style="font-size:13px; color:var(--ink-secondary); line-height:1.5;">
+            Protocols emit native tokens to attract DEX liquidity. Mercenary farmers dump rewards onto thin spot pools daily — and abandon TVL the moment emissions drop. Selling treasury tokens on a DEX crashes the token price.
+          </p>
+        </div>
+
+        <div class="card-light" style="border-left: 4px solid var(--vesting); padding: 16px 18px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+            <span style="font-size:14.5px; font-weight:700;">2. Completely Illiquid Token Vesting</span>
+            <span class="badge badge-amber">Locked Capital</span>
+          </div>
+          <p style="font-size:13px; color:var(--ink-secondary); line-height:1.5;">
+            Contributor, investor, and OTC vesting positions sit trapped in non-transferable scripts. Holders cannot exit early without violating trust — creating massive cliff-unlock sell pressure on DEXs.
+          </p>
+        </div>
+
+        <div class="card-light" style="border-left: 4px solid var(--accent); padding: 16px 18px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+            <span style="font-size:14.5px; font-weight:700;">3. Disconnected Treasury Controls</span>
+            <span class="badge badge-blue">Governance Gap</span>
+          </div>
+          <p style="font-size:13px; color:var(--ink-secondary); line-height:1.5;">
+            Fundraising sales rarely route proceeds atomically into M-of-N spend-capped smart treasuries with verifiable on-chain accounting of total capital raised.
+          </p>
+        </div>
+      </div>
+
+      <!-- Right Column: Visual SVG Chart — AlphaGrowth 2026 Audit -->
+      <div class="card-light" style="display:flex; flex-direction:column; justify-content:space-between; padding: 18px 22px;">
+        <div>
+          <div style="display:flex; justify-content:space-between; align-items:baseline;">
+            <div style="font-size:14.5px; font-weight:700;">AlphaGrowth 2026 Cardano DeFi Maturity Audit</div>
+            <span class="mono" style="font-size:11px; color:var(--ink-tertiary);">Score / 100</span>
+          </div>
+          <p style="font-size:12px; color:var(--ink-tertiary); margin-top:3px;">
+            Cardano scores <strong style="color:var(--ink-primary);">51.3 / 100</strong> overall (vs. Ethereum 96.3, Sui 72.3). Sandflux closes its 3 deepest gaps:
+          </p>
+
+          <!-- Clean Inline SVG Horizontal Bar Chart -->
+          <svg viewBox="0 0 540 232" width="100%" style="margin-top: 12px; display:block;">
+            <!-- Grid lines -->
+            <line x1="170" y1="6" x2="170" y2="210" stroke="#d5d8de" stroke-width="1"/>
+            <line x1="255" y1="6" x2="255" y2="210" stroke="#eceef2" stroke-width="1" stroke-dasharray="3,3"/>
+            <line x1="340" y1="6" x2="340" y2="210" stroke="#eceef2" stroke-width="1" stroke-dasharray="3,3"/>
+            <line x1="425" y1="6" x2="425" y2="210" stroke="#eceef2" stroke-width="1" stroke-dasharray="3,3"/>
+            <line x1="510" y1="6" x2="510" y2="210" stroke="#eceef2" stroke-width="1" stroke-dasharray="3,3"/>
+
+            <!-- Bar 1: Ethereum Benchmark -->
+            <text x="160" y="25" text-anchor="end" font-size="11.5" font-weight="500" fill="#6b7280">Ethereum Overall</text>
+            <rect x="170" y="13" width="327" height="16" rx="4" fill="#e2e6ee"/>
+            <text x="504" y="25" font-family="Geist Mono, monospace" font-size="11.5" font-weight="600" fill="#6b7280">96.3</text>
+
+            <!-- Bar 2: Sui Benchmark -->
+            <text x="160" y="55" text-anchor="end" font-size="11.5" font-weight="500" fill="#6b7280">Sui Overall</text>
+            <rect x="170" y="43" width="246" height="16" rx="4" fill="#e2e6ee"/>
+            <text x="424" y="55" font-family="Geist Mono, monospace" font-size="11.5" font-weight="600" fill="#6b7280">72.3</text>
+
+            <!-- Bar 3: Cardano Overall -->
+            <text x="160" y="85" text-anchor="end" font-size="11.5" font-weight="600" fill="#111318">Cardano Overall</text>
+            <rect x="170" y="73" width="174" height="16" rx="4" fill="#94a3b8"/>
+            <text x="352" y="85" font-family="Geist Mono, monospace" font-size="11.5" font-weight="700" fill="#111318">51.3</text>
+
+            <!-- Divider -->
+            <line x1="12" y1="103" x2="530" y2="103" stroke="#e5e7eb" stroke-width="1"/>
+
+            <!-- Highlighted Gap 1: Multisig & Treasury -->
+            <text x="160" y="128" text-anchor="end" font-size="12" font-weight="700" fill="#1d4ed8">Multisig &amp; Treasury</text>
+            <rect x="170" y="115" width="149" height="18" rx="4" fill="#1d4ed8"/>
+            <text x="327" y="128" font-family="Geist Mono, monospace" font-size="12" font-weight="700" fill="#1d4ed8">43.8</text>
+
+            <!-- Highlighted Gap 2: RWA & Tokenization -->
+            <text x="160" y="160" text-anchor="end" font-size="12" font-weight="700" fill="#b45309">RWA &amp; Tokenization</text>
+            <rect x="170" y="147" width="145" height="18" rx="4" fill="#d97706"/>
+            <text x="323" y="160" font-family="Geist Mono, monospace" font-size="12" font-weight="700" fill="#b45309">42.5</text>
+
+            <!-- Highlighted Gap 3: Incentives & Points (Lowest) -->
+            <text x="160" y="192" text-anchor="end" font-size="12" font-weight="700" fill="#be123c">Incentives &amp; Points</text>
+            <rect x="170" y="179" width="98" height="18" rx="4" fill="#be123c"/>
+            <text x="276" y="192" font-family="Geist Mono, monospace" font-size="12" font-weight="700" fill="#be123c">28.8  ← Lowest</text>
+
+            <!-- X Axis Labels -->
+            <text x="170" y="224" text-anchor="middle" font-family="Geist Mono, monospace" font-size="10" fill="#9ca3af">0</text>
+            <text x="255" y="224" text-anchor="middle" font-family="Geist Mono, monospace" font-size="10" fill="#9ca3af">25</text>
+            <text x="340" y="224" text-anchor="middle" font-family="Geist Mono, monospace" font-size="10" fill="#9ca3af">50</text>
+            <text x="425" y="224" text-anchor="middle" font-family="Geist Mono, monospace" font-size="10" fill="#9ca3af">75</text>
+            <text x="510" y="224" text-anchor="middle" font-family="Geist Mono, monospace" font-size="10" fill="#9ca3af">100</text>
+          </svg>
+        </div>
+
+        <!-- Benchmark Callout -->
+        <div class="card-inset" style="background: var(--accent-soft); border-color: var(--accent-border); padding: 12px 14px; margin-top: 8px;">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <div>
+              <div style="font-size:12px; font-weight:700; color:var(--accent);">Proven $500M+ EVM Category Demand</div>
+              <div style="font-size:12px; color:var(--ink-secondary); margin-top:2px;">
+                Bond Protocol &amp; Olympus Pro settled <strong>$500M+</strong> in DAO POL bonds at 2.5%–3.3% fees.
+              </div>
+            </div>
+            <div style="text-align:right; flex-shrink:0; margin-left:14px;">
+              <div class="mono" style="font-size:20px; font-weight:800; color:var(--danger);">0</div>
+              <div style="font-size:10.5px; color:var(--ink-tertiary); font-weight:600;">Cardano equivalents</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
   </div>
-  <div class="grid-3">
-    <div class="card">
-      <div class="card-title">Atomic Composition</div>
-      <div class="card-val">4-in-1 Tx</div>
-      <div class="muted">settings + smart_wallet + linear_vesting + custom SDA market in one atomic transaction.</div>
-    </div>
-    <div class="card">
-      <div class="card-title">Revenue Model</div>
-      <div class="card-val pos">2.5% + 0.5%</div>
-      <div class="muted">Primary POL bonding fee + secondary Receipt OTC swap fee. Non-custodial, zero inflation.</div>
-    </div>
-    <div class="card">
-      <div class="card-title">Break-Even Volume</div>
-      <div class="card-val">$96k / yr</div>
-      <div class="muted">~$200/mo Demeter + Vercel hosting; profitable from the very first DAO bond pilot.</div>
-    </div>
-  </div>
+
   <div class="footer">
-    <span>sandflux.vercel.app · github.com/JUICEWRLD998/sandflux · Built with cardano-init &amp; ContractsLibrary v0.2.0</span>
-    <span class="mono">01 / 08</span>
+    <span class="footer-brand">Sandflux · Cardano POL Bonding &amp; Liquid Vesting</span>
+    <span>Source: AlphaGrowth Cardano DeFi Audit (2026) · Bond Protocol / Olympus Pro historical volume</span>
+    <span class="page-num">02 / 10</span>
   </div>
 </section>
 
-<!-- SLIDE 2: MEASURED GAP -->
-<section class="slide">
-  <div>
-    <div class="kicker">01 · The Measured Gap (Why Now)</div>
-    <h2>Cardano DeFi Bleeds Liquidity — And Lacks Both POL Bonding &amp; Liquid Vesting</h2>
-    <p class="lead">
-      Protocols rent mercenary farm liquidity with inflationary emissions that immediately dump on spot DEXs. Meanwhile, the 2026 AlphaGrowth Cardano ecosystem audit identifies our exact three target categories as Cardano's weakest DeFi primitives.
+
+<!-- =====================================================================
+     SLIDE 3: HOW SANDFLUX WORKS (PLAIN-ENGLISH 3-STEP + SDA CURVE)
+     ===================================================================== -->
+<section class="slide slide-light">
+  <div class="slide-content">
+    <div class="top-meta">
+      <div class="kicker"><span class="kicker-dot"></span>02 · How Sandflux Works</div>
+      <span class="section-pill">Plain-English Walkthrough</span>
+    </div>
+    <h2>From Idle Treasury Tokens to Permanent POL in Three Simple Steps</h2>
+    <p class="subtitle">
+      No external price oracles. No DEX slippage. No locked capital traps. Walk through a real <strong style="color:var(--ink-primary);">sFLUX / ADA</strong> bond fill:
     </p>
-    <div class="grid-3">
-      <div class="card">
-        <div class="card-title">Incentives &amp; Points</div>
-        <div class="card-val neg">28.8 / 100</div>
-        <div class="muted">Lowest-scoring DeFi category on Cardano. Zero native oracle-free POL bond markets exist today.</div>
+
+    <!-- Top Row: 3 Concrete Numbered Steps with Arrows -->
+    <div style="display:grid; grid-template-columns: 1fr 22px 1fr 22px 1fr; align-items:center; gap: 6px; margin-top: 16px;">
+      <!-- Step 1 -->
+      <div class="card-light" style="padding: 16px 18px; height: 100%;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 8px;">
+          <span class="badge badge-blue">STEP 01 · ISSUER DAO</span>
+          <span class="mono" style="font-size:11px; color:var(--ink-tertiary);">0% Upfront Fee</span>
+        </div>
+        <div style="font-size:15px; font-weight:700; margin-bottom:6px;">Open a POL Bond Market</div>
+        <p style="font-size:12.5px; color:var(--ink-secondary); line-height:1.48;">
+          A Cardano DAO deposits project tokens (e.g., <strong>50,000 sFLUX</strong>), picks a quote asset (<strong>ADA, USDM, or DEX LP</strong>), sets price floor/cap, and chooses a vesting duration.
+        </p>
       </div>
-      <div class="card">
-        <div class="card-title">RWA &amp; Tokenization</div>
-        <div class="card-val neg">42.5 / 100</div>
-        <div class="muted">Locked vesting streams are completely illiquid — beneficiaries wait or dump spot the moment tokens unlock.</div>
+
+      <!-- Arrow -->
+      <div style="text-align:center; color:var(--accent); font-weight:800; font-size:18px;">→</div>
+
+      <!-- Step 2 -->
+      <div class="card-light" style="padding: 16px 18px; height: 100%; border-color: var(--accent-border);">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 8px;">
+          <span class="badge badge-green">STEP 02 · BOND BUYER</span>
+          <span class="mono" style="font-size:11px; color:var(--yield);">-10.5% vs Spot</span>
+        </div>
+        <div style="font-size:15px; font-weight:700; margin-bottom:6px;">Buy at Discounted SDA Price</div>
+        <p style="font-size:12.5px; color:var(--ink-secondary); line-height:1.48;">
+          Buyer pays <strong>205.8 ADA</strong> for <strong>250 sFLUX</strong> (worth 230 ADA spot). <strong>97.5%</strong> goes straight into the DAO's governed <span class="mono">smart_wallet</span>; <strong>2.5%</strong> goes to Sandflux protocol fees.
+        </p>
       </div>
-      <div class="card">
-        <div class="card-title">Multisig &amp; Treasury</div>
-        <div class="card-val neg">43.8 / 100</div>
-        <div class="muted">No automated pipeline routing bond fundraising directly into governed M-of-N spend-capped treasuries.</div>
+
+      <!-- Arrow -->
+      <div style="text-align:center; color:var(--accent); font-weight:800; font-size:18px;">→</div>
+
+      <!-- Step 3 -->
+      <div class="card-light" style="padding: 16px 18px; height: 100%;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 8px;">
+          <span class="badge badge-amber">STEP 03 · LIQUID RECEIPT</span>
+          <span class="mono" style="font-size:11px; color:var(--ink-tertiary);">0 Spot Dump</span>
+        </div>
+        <div style="font-size:15px; font-weight:700; margin-bottom:6px;">Stream Tokens or Trade NFT</div>
+        <p style="font-size:12.5px; color:var(--ink-secondary); line-height:1.48;">
+          Buyer receives a <strong>1-of-1 Receipt NFT</strong> unlocking sFLUX every second. Claim anytime — or sell the Receipt NFT early on Secondary OTC (0.5% fee) without dumping on a DEX.
+        </p>
       </div>
     </div>
-    <div class="card" style="margin-top:20px;">
-      <div class="card-title">Benchmark Proof: $500M+ Proven EVM Demand</div>
-      <div class="muted">On Ethereum/Arbitrum, Bond Protocol &amp; Olympus Pro processed over <strong style="color:#fff;">$500M+</strong> in DAO Protocol-Owned Liquidity bonds using Sequential Dutch Auctions (charging 2.5%–3.3% per bond). Cardano has <strong style="color:#fff;">zero</strong> production equivalent.</div>
+
+    <!-- Bottom Visual: Oracle-Free Sequential Dutch Auction (SDA) Price Curve -->
+    <div class="card-light" style="margin-top: 16px; padding: 15px 22px; flex: 1; display:flex; flex-direction:column; justify-content:space-between;">
+      <div style="display:flex; justify-content:space-between; align-items:flex-start; gap: 16px;">
+        <div>
+          <div style="font-size:14.5px; font-weight:700; color:var(--ink-primary);">How Oracle-Free Price Discovery Works: Sequential Dutch Auction (SDA)</div>
+          <div style="font-size:11.8px; color:var(--ink-tertiary); margin-top:2px;">Self-adjusting on-chain supply &amp; demand — zero external price feeds or oracle attack surface</div>
+        </div>
+        <div style="display:flex; gap:14px; font-size:11px; font-family:var(--font-mono); color:var(--ink-secondary); white-space:nowrap; padding-top:2px;">
+          <span><strong style="color:#1d4ed8;">━━</strong> Clearing Price</span>
+          <span><strong style="color:#047857;">┄┄</strong> Spot Ref</span>
+          <span><strong style="color:#b45309;">●</strong> Fill + Bump</span>
+        </div>
+      </div>
+
+      <!-- Crisp Inline SVG SDA Curve -->
+      <svg viewBox="0 0 1120 196" width="100%" style="margin-top: 6px; display:block;">
+        <!-- Subtle Grid -->
+        <line x1="62" y1="22" x2="1090" y2="22" stroke="#eef0f4" stroke-width="1"/>
+        <line x1="62" y1="74" x2="1090" y2="74" stroke="#eef0f4" stroke-width="1"/>
+        <line x1="62" y1="118" x2="1090" y2="118" stroke="#eef0f4" stroke-width="1"/>
+        <line x1="62" y1="162" x2="1090" y2="162" stroke="#d5d8de" stroke-width="1"/>
+
+        <!-- Max cap & Min floor lines -->
+        <line x1="62" y1="22" x2="1090" y2="22" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="4,4"/>
+        <text x="54" y="26" text-anchor="end" font-family="Geist Mono, monospace" font-size="10.5" fill="#6b7280">Max Cap</text>
+
+        <!-- Spot reference line -->
+        <line x1="62" y1="74" x2="1090" y2="74" stroke="#047857" stroke-width="1.5" stroke-dasharray="5,4"/>
+        <text x="54" y="78" text-anchor="end" font-family="Geist Mono, monospace" font-size="10.5" font-weight="600" fill="#047857">Spot</text>
+
+        <!-- Floor line -->
+        <line x1="62" y1="150" x2="1090" y2="150" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="4,4"/>
+        <text x="54" y="154" text-anchor="end" font-family="Geist Mono, monospace" font-size="10.5" fill="#6b7280">Floor</text>
+
+        <!-- Discount zone shading below spot -->
+        <rect x="62" y="74" width="1028" height="76" fill="rgba(4, 120, 87, 0.045)"/>
+        <text x="1082" y="143" text-anchor="end" font-family="Geist Mono, monospace" font-size="10" font-weight="600" fill="#047857">BUYER DISCOUNT ZONE (5% – 15% BELOW SPOT)</text>
+
+        <!-- SDA Sawtooth Curve: Decay -> Fill #1 Bump -> Decay -> Fill #2 Bump -> Decay -->
+        <polyline
+          points="74,56 320,122 320,56 640,132 640,62 918,122 918,68 1078,112"
+          fill="none"
+          stroke="#1d4ed8"
+          stroke-width="3"
+          stroke-linejoin="round"
+        />
+
+        <!-- Fill 1 vertical dashed bump highlight -->
+        <line x1="320" y1="122" x2="320" y2="56" stroke="#b45309" stroke-width="2.5" stroke-dasharray="3,2"/>
+        <circle cx="320" cy="122" r="5.5" fill="#1d4ed8" stroke="#fff" stroke-width="2"/>
+        <circle cx="320" cy="56" r="5.5" fill="#b45309" stroke="#fff" stroke-width="2"/>
+
+        <!-- Fill 2 vertical dashed bump highlight -->
+        <line x1="640" y1="132" x2="640" y2="62" stroke="#b45309" stroke-width="2.5" stroke-dasharray="3,2"/>
+        <circle cx="640" cy="132" r="5.5" fill="#1d4ed8" stroke="#fff" stroke-width="2"/>
+        <circle cx="640" cy="62" r="5.5" fill="#b45309" stroke="#fff" stroke-width="2"/>
+
+        <!-- Fill 3 vertical dashed bump highlight -->
+        <line x1="918" y1="122" x2="918" y2="68" stroke="#b45309" stroke-width="2.5" stroke-dasharray="3,2"/>
+        <circle cx="918" cy="122" r="5.5" fill="#1d4ed8" stroke="#fff" stroke-width="2"/>
+        <circle cx="918" cy="68" r="5.5" fill="#b45309" stroke="#fff" stroke-width="2"/>
+
+        <!-- Explanatory Callout Pills (Positioned cleanly in open whitespace!) -->
+        <rect x="76" y="10" width="222" height="34" rx="6" fill="#ffffff" stroke="rgba(29,78,216,0.28)"/>
+        <text x="87" y="24" font-size="11" font-weight="700" fill="#1d4ed8">① Price Decays Per Second</text>
+        <text x="87" y="37" font-family="Geist Mono, monospace" font-size="9.8" fill="#474e5c">Deterministic via tx valid_from</text>
+
+        <rect x="334" y="26" width="228" height="34" rx="6" fill="#ffffff" stroke="rgba(180,83,9,0.35)"/>
+        <text x="345" y="40" font-size="11" font-weight="700" fill="#b45309">② Buyer Fills → Linear Bump</text>
+        <text x="345" y="53" font-family="Geist Mono, monospace" font-size="9.8" fill="#474e5c">+ bump_per_unit × qty (anti-split)</text>
+
+        <rect x="654" y="26" width="234" height="34" rx="6" fill="#ffffff" stroke="rgba(4,120,87,0.3)"/>
+        <text x="665" y="40" font-size="11" font-weight="700" fill="#047857">③ Self-Balancing Market Rate</text>
+        <text x="665" y="53" font-size="10" fill="#474e5c">High demand → higher price · Zero oracles</text>
+
+        <!-- Time axis -->
+        <text x="74" y="180" font-family="Geist Mono, monospace" font-size="10.5" fill="#6b7280">t = 0</text>
+        <text x="320" y="180" text-anchor="middle" font-family="Geist Mono, monospace" font-size="10.5" fill="#6b7280">Fill #1</text>
+        <text x="640" y="180" text-anchor="middle" font-family="Geist Mono, monospace" font-size="10.5" fill="#6b7280">Fill #2</text>
+        <text x="918" y="180" text-anchor="middle" font-family="Geist Mono, monospace" font-size="10.5" fill="#6b7280">Fill #3</text>
+        <text x="1082" y="180" text-anchor="end" font-family="Geist Mono, monospace" font-size="10.5" fill="#6b7280">Time →</text>
+      </svg>
     </div>
   </div>
+
   <div class="footer">
-    <span>Sandflux · Measured Gap</span>
-    <span class="mono">02 / 08</span>
+    <span class="footer-brand">Sandflux · Oracle-Free Bonding Mechanics</span>
+    <span>Exact integer math in on-chain/lib/sandflux/pricing.ak · Zero external price feeds</span>
+    <span class="page-num">03 / 10</span>
   </div>
 </section>
 
-<!-- SLIDE 3: PRODUCT & ARCHITECTURE -->
-<section class="slide">
-  <div>
-    <div class="kicker">02 · Solution &amp; Atomic 4-Contract Composition</div>
-    <h2>One Atomic BuyBond Transaction Composes Three Unmodified ContractsLibrary Primitives</h2>
-    <pre>
-Buyer pays quote_asset (ADA / USDM / DEX LP tokens)
-  ├── Ref Input  : ContractsLibrary `settings` (0 ExUnits) -> fee_bps, max_tx_window_ms, paused
-  ├── Spend #1   : `bond_market.ak` (6.1 KB) -> conservative SDA decay on valid_from + linear demand bump
-  ├── Spend #2   : ContractsLibrary `smart_wallet` (Deposit) -> issuer's M-of-N + period-capped POL treasury
-  ├── Withdraw-0 : `bond_proceeds_depositor.ak` (2.3 KB) -> verifies bond provenance, updates {total_raised, fills}
-  ├── Mint #1    : `receipt_auth.ak` (2.3 KB) -> one-shot Receipt NFT + enforces upfront vesting funding (S7)
-  └── Output     : UNMODIFIED ContractsLibrary `linear_vesting` (0 ExUnits on lock!)
-                     • Address: Script(linear_vesting) + Inline(VerificationKey(bond_id))
-                     • Datum:   beneficiary = Script(receipt_auth), locker = issuer
-    </pre>
-    <div class="grid-2" style="margin-top:18px;">
-      <div class="card">
-        <div class="card-title">Answers ContractsLibrary ARCHITECTURE.md §3</div>
-        <div class="muted">By setting <span class="mono">beneficiary = Script(receipt_auth)</span> and embedding <span class="mono">bond_id</span> in the stake credential (preserved verbatim by <span class="mono">linear_vesting.same_instance</span>), unmodified <span class="mono">linear_vesting</span> becomes a liquid, tradeable financial instrument.</div>
-      </div>
-      <div class="card">
-        <div class="card-title">Zero Contention · Zero Oracles · Zero DEX Risk</div>
-        <div class="muted">Every bond is an independent UTxO. No oracle feeds to manipulate; price discovery happens purely via continuous time decay and linear anti-splitting demand bumps.</div>
-      </div>
-    </div>
-  </div>
-  <div class="footer">
-    <span>Sandflux · Technical Architecture</span>
-    <span class="mono">03 / 08</span>
-  </div>
-</section>
 
-<!-- SLIDE 4: LIQUID VESTING & SECONDARY OTC -->
-<section class="slide">
-  <div>
-    <div class="kicker">03 · Liquid Vesting &amp; Secondary OTC</div>
-    <h2>Exit Locked Vesting Without Dumping a Single Token on Spot DEXs</h2>
-    <div class="grid-2">
-      <div class="card">
-        <div class="card-title">1. Zero-Contention ClaimBond</div>
-        <ul>
-          <li>Holder invokes unmodified <span class="mono">linear_vesting.Claim</span> + <span class="mono">receipt_auth</span> withdraw-0.</li>
-          <li>Validator checks every <span class="mono">linear_vesting</span> input has its exact matching <span class="mono">(receipt_auth, bond_id)</span> NFT in <span class="mono">tx.inputs</span>.</li>
-          <li>Partial claims keep the Receipt NFT alive; full claims allow optional NFT burn.</li>
-        </ul>
-      </div>
-      <div class="card">
-        <div class="card-title">2. Trustless Secondary OTC (receipt_swap)</div>
-        <ul>
-          <li>Alice locks her Receipt NFT at <span class="mono">receipt_swap</span> for a fixed ask price.</li>
-          <li>Bob buys atomically: 99.5% to Alice, 0.5% to Protocol Fee Treasury (both tagged with exact spent <span class="mono">OutputReference</span> — kills double satisfaction).</li>
-          <li>Bob immediately claims vested tokens from Alice's original <span class="mono">linear_vesting</span> UTxO.</li>
-        </ul>
-      </div>
-    </div>
-    <div class="card" style="margin-top:20px;">
-      <div class="card-title">3. Standalone "Wrap Vesting" Utility (Closes Library Footgun On-Chain)</div>
-      <div class="muted"><span class="mono">receipt_auth.mint</span> also works standalone for any Cardano team vesting contributor/investor tokens in <span class="mono">ContractsLibrary/linear_vesting</span> — enforcing <span class="mono">start &lt; end &lt; recovery</span>, ascending bundle, clean value, and 100% upfront funding on-chain at mint time.</div>
-    </div>
-  </div>
-  <div class="footer">
-    <span>Sandflux · Secondary Liquidity</span>
-    <span class="mono">04 / 08</span>
-  </div>
-</section>
+<!-- =====================================================================
+     SLIDE 4: LIVE PRODUCT SHOWCASE (DARK OBSIDIAN WITH REAL UI SCREENSHOTS)
+     ===================================================================== -->
+<section class="slide slide-dark hero-grid-bg">
+  <div class="hero-glow" style="top:-260px; right:-180px;"></div>
 
-<!-- SLIDE 5: SECURITY & AUDIT GRADE -->
-<section class="slide">
-  <div>
-    <div class="kicker">04 · Security-First Engineering</div>
-    <h2>Audit-Grade Spec, 11 Threat Classes (S1–S11) &amp; 453 Passing Aiken Checks</h2>
-    <table>
-      <thead>
-        <tr>
-          <th>Threat Class</th>
-          <th>Attack Vector</th>
-          <th>On-Chain Defense</th>
-          <th class="num">Measured ExUnits</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr><td class="mono">S1</td><td>Validity-range decay gaming</td><td>Decay floored on <span class="mono">valid_from</span>; window &le; <span class="mono">max_tx_window_ms</span></td><td class="num">575K Mem / 185M CPU</td></tr>
-        <tr><td class="mono">S2</td><td>Vesting backdate / beneficiary spoof</td><td>Exact <span class="mono">VestingDatum</span> match pinned to <span class="mono">valid_until</span> + <span class="mono">receipt_auth</span></td><td class="num">1.26M Mem / 422M CPU</td></tr>
-        <tr><td class="mono">S3 / S4</td><td>Fee bypass / decoy settings or wallet</td><td>Ceil rounding + strict NFT auth on ref input &amp; <span class="mono">smart_wallet</span></td><td class="num">1.19M Mem / 395M CPU</td></tr>
-        <tr><td class="mono">S5 / S6</td><td>Cross-NFT claim theft / early burn</td><td>Per-input <span class="mono">bond_id</span> NFT verification; blocks burn on continuation</td><td class="num">184K Mem / 62M CPU</td></tr>
-        <tr><td class="mono">S7 / S8</td><td>Underfunded wrap / unregister DoS</td><td>Full upfront value check on mint; <span class="mono">accept_registration</span> publish</td><td class="num">210K Mem / 71M CPU</td></tr>
-        <tr><td class="mono">S9 / S10 / S11</td><td>Dust/splitting / OTC double sat / close</td><td>Linear bump + <span class="mono">InlineDatum(own_ref)</span> tags + issuer pause-exempt exit</td><td class="num">304K Mem / 99M CPU</td></tr>
-      </tbody>
-    </table>
-    <p class="muted" style="margin-top:14px;">
-      Full <span class="mono">aiken check</span> suite: <strong style="color:#5fc39c;">453 checks passed (53 unit/adversarial + 400 property-based fuzz iterations), 0 errors, 0 warnings.</strong> <span class="mono">BuyBond</span> uses ~8.5% of Cardano's 14M Mem limit.
+  <div class="slide-content">
+    <div class="top-meta">
+      <div class="kicker"><span class="kicker-dot"></span>03 · Live Product Interface</div>
+      <span class="badge badge-green">Live Preprod App · sandflux.vercel.app</span>
+    </div>
+    <h2 style="color:#fff;">Built &amp; Inspectable Today: Institutional Bonding, Vesting &amp; OTC Desk</h2>
+    <p class="subtitle">
+      Not wireframes or mockups — a full Light/Dark React 19 + Tailwind v4 trading suite hydrated directly from Cardano Preprod L1 UTxOs via Demeter, Blockfrost, or Koios, with CIP-30 wallet detection and Mainnet-mismatch protection.
     </p>
+
+    <!-- Visual Showcase Grid: Fixed height so bottom strip & footer fit cleanly inside 720px -->
+    <div style="display:grid; grid-template-columns: 1.15fr 0.85fr; gap: 16px; margin-top: 14px; height: 422px;">
+      <!-- Left: Primary Bond Markets Screenshot -->
+      <div class="browser-frame" style="height: 422px;">
+        <div class="browser-bar">
+          <div class="browser-dots"><span></span><span></span><span></span></div>
+          <div class="browser-title">sandflux.vercel.app · Primary SDA Bond Markets &amp; Atomic Settlement</div>
+          <span class="mono" style="font-size:9.5px; color:#34d399;">● Preprod L1</span>
+        </div>
+        <div class="browser-img-wrap" style="height: 396px;">
+          <img src="../docs/screenshots/markets-light.png" alt="Sandflux Bond Markets UI" style="width:100%; height:100%; object-fit:cover; object-position: top center;" />
+        </div>
+      </div>
+
+      <!-- Right: Portfolio + Secondary OTC Stacked -->
+      <div style="display:grid; grid-template-rows: 204px 204px; gap: 14px; height: 422px;">
+        <div class="browser-frame" style="height: 204px;">
+          <div class="browser-bar">
+            <div class="browser-dots"><span></span><span></span><span></span></div>
+            <div class="browser-title">Liquid Vesting Portfolio · Per-Second Streaming</div>
+            <span class="mono" style="font-size:9.5px; color:#60a5fa;">Receipt NFTs</span>
+          </div>
+          <div class="browser-img-wrap" style="height: 178px;">
+            <img src="../docs/screenshots/portfolio.png" alt="Sandflux Liquid Vesting Portfolio UI" style="width:100%; height:100%; object-fit:cover; object-position: 50% 0%;" />
+          </div>
+        </div>
+
+        <div class="browser-frame" style="height: 204px;">
+          <div class="browser-bar">
+            <div class="browser-dots"><span></span><span></span><span></span></div>
+            <div class="browser-title">Secondary OTC Desk · receipt_swap Escrow</div>
+            <span class="mono" style="font-size:9.5px; color:#fbbf24;">0.50% Fee</span>
+          </div>
+          <div class="browser-img-wrap" style="height: 178px;">
+            <img src="../docs/screenshots/secondary-otc.png" alt="Sandflux Secondary OTC Desk UI" style="width:100%; height:100%; object-fit:cover; object-position: 50% 0%;" />
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Transparency Strip -->
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-top: 12px; padding: 9px 14px; background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.09); border-radius:8px; font-size:11.5px; color:#b8c0cf;">
+      <span><strong style="color:#fff;">One-Command Local Run:</strong> <span class="mono" style="color:#93c5fd;">just frontend</span> (includes <span class="mono">.env.example</span> for Demeter / Blockfrost / Koios)</span>
+      <span><strong style="color:#fff;">Walletless Audit Mode:</strong> Live Preprod L1 hydration + exact BigInt mirror of <span class="mono" style="color:#34d399;">pricing.ak</span></span>
+    </div>
   </div>
+
   <div class="footer">
-    <span>Sandflux · spec/sandflux.md</span>
-    <span class="mono">05 / 08</span>
+    <span class="footer-brand">Sandflux · Production Preprod Interface</span>
+    <span>Also includes POL Treasury &amp; Governance view + Plutus V3 Invariant Verifier drawer (Cmd+K)</span>
+    <span class="page-num">04 / 10</span>
   </div>
 </section>
 
-<!-- SLIDE 6: CUSTOMER & BUSINESS MODEL -->
-<section class="slide">
-  <div>
-    <div class="kicker">05 · Real Customer &amp; Revenue Model</div>
-    <h2>Paying Customer: Cardano DAOs &amp; DeFi Protocols Acquiring Permanent POL</h2>
-    <div class="grid-2">
-      <div class="card">
-        <div class="card-title">Who Pays &amp; Why</div>
-        <ul>
-          <li><strong style="color:#fff;">Target Customers:</strong> Cardano DeFi protocols, DEXs, stablecoin issuers, and Catalyst-funded DAOs converting native tokens into permanent ADA/USDM/LP treasury reserves.</li>
-          <li><strong style="color:#fff;">Value Prop:</strong> Replaces endless liquidity mining emissions with permanent treasury ownership at 5–15% bond discount — zero DEX price impact.</li>
-          <li><strong style="color:#fff;">Zero Upfront Friction:</strong> Permissionless market creation; issuer pays only on successful bond fills.</li>
-        </ul>
+
+<!-- =====================================================================
+     SLIDE 5: ARCHITECTURE — ATOMIC 4-CONTRACT COMPOSITION (LIGHT)
+     ===================================================================== -->
+<section class="slide slide-light">
+  <div class="slide-content">
+    <div class="top-meta">
+      <div class="kicker"><span class="kicker-dot"></span>04 · Technical Architecture &amp; ContractsLibrary Composition</div>
+      <span class="section-pill">Answers ARCHITECTURE.md §3</span>
+    </div>
+    <h2>One Atomic <span class="mono" style="color:var(--accent);">BuyBond</span> Tx Composes Three Unmodified ContractsLibrary Primitives</h2>
+    <p class="subtitle">
+      Starting from the untouched <span class="mono">cardano-init</span> scaffold, Sandflux composes <strong style="color:var(--ink-primary);">settings</strong>, <strong style="color:var(--ink-primary);">smart_wallet</strong>, and <strong style="color:var(--ink-primary);">linear_vesting</strong> alongside four new Aiken Plutus V3 validators inside a single atomic Cardano transaction.
+    </p>
+
+    <!-- Full-Width Clean Vector SVG Architecture Diagram -->
+    <div class="card-light" style="margin-top: 14px; padding: 16px 18px; flex: 1; display:flex; align-items:center; justify-content:center;">
+      <svg viewBox="0 0 1120 315" width="100%" style="display:block;">
+        <defs>
+          <marker id="arrowBlue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#1d4ed8"/>
+          </marker>
+          <marker id="arrowGreen" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#047857"/>
+          </marker>
+          <marker id="arrowSlate" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b"/>
+          </marker>
+        </defs>
+
+        <!-- Legend top right (generous spacing) -->
+        <rect x="722" y="2" width="12" height="12" rx="3" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.5"/>
+        <text x="740" y="12" font-size="11" font-weight="600" fill="#1e3a8a">Unmodified ContractsLibrary v0.2.0</text>
+        <rect x="968" y="2" width="12" height="12" rx="3" fill="#ecfdf5" stroke="#047857" stroke-width="1.5"/>
+        <text x="986" y="12" font-size="11" font-weight="600" fill="#065f46">New Sandflux V3</text>
+
+        <!-- LEFT: BUYER INPUT -->
+        <rect x="10" y="106" width="160" height="96" rx="10" fill="#111318"/>
+        <text x="90" y="132" text-anchor="middle" font-family="Geist Mono, monospace" font-size="10" font-weight="600" fill="#93c5fd">BUYER INPUT</text>
+        <text x="90" y="154" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">Quote Asset</text>
+        <text x="90" y="173" text-anchor="middle" font-size="11.5" fill="#cbd5e1">ADA / USDM / LP</text>
+        <text x="90" y="190" text-anchor="middle" font-family="Geist Mono, monospace" font-size="10" fill="#34d399">Ceil quote + 2.5% fee</text>
+
+        <!-- TOP: REFERENCE INPUT (ContractsLibrary/settings) -->
+        <rect x="275" y="18" width="268" height="62" rx="10" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.6"/>
+        <text x="290" y="37" font-family="Geist Mono, monospace" font-size="10" font-weight="700" fill="#1d4ed8">REF INPUT · 0 EXUNITS</text>
+        <text x="290" y="54" font-size="13" font-weight="700" fill="#111318">ContractsLibrary / settings</text>
+        <text x="290" y="70" font-family="Geist Mono, monospace" font-size="10.5" fill="#474e5c">fee_bps (250) · max_window · paused</text>
+
+        <!-- Dashed arrow from settings to Atomic Tx Box -->
+        <line x1="409" y1="80" x2="409" y2="108" stroke="#1d4ed8" stroke-width="1.6" stroke-dasharray="4,3" marker-end="url(#arrowBlue)"/>
+
+        <!-- CENTER: ATOMIC BUYBOND TRANSACTION CONTAINER -->
+        <rect x="208" y="110" width="510" height="186" rx="12" fill="#f8fafc" stroke="#1d4ed8" stroke-width="2" stroke-dasharray="6,3"/>
+        <rect x="224" y="99" width="276" height="22" rx="6" fill="#1d4ed8"/>
+        <text x="362" y="114" text-anchor="middle" font-family="Geist Mono, monospace" font-size="10.5" font-weight="700" fill="#ffffff">SINGLE ATOMIC BuyBond TX (CIP-33)</text>
+
+        <!-- Arrow Buyer -> Tx -->
+        <line x1="170" y1="154" x2="206" y2="154" stroke="#1d4ed8" stroke-width="2" marker-end="url(#arrowBlue)"/>
+
+        <!-- Inner Node 1: bond_market.ak -->
+        <rect x="224" y="132" width="228" height="70" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5"/>
+        <text x="236" y="149" font-family="Geist Mono, monospace" font-size="9.5" font-weight="700" fill="#047857">SPEND #1 · 6.2 KB (CIP-33 REF)</text>
+        <text x="236" y="166" font-size="12.5" font-weight="700" fill="#111318">bond_market.ak</text>
+        <text x="236" y="182" font-size="10.5" fill="#474e5c">SDA decay on valid_from + linear bump</text>
+        <text x="236" y="195" font-size="10.5" fill="#474e5c">Validates VestingDatum &amp; 2.5% fee</text>
+
+        <!-- Inner Node 2: receipt_auth.ak -->
+        <rect x="474" y="132" width="228" height="70" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5"/>
+        <text x="486" y="149" font-family="Geist Mono, monospace" font-size="9.5" font-weight="700" fill="#047857">MINT #1 · 2.3 KB (CIP-33 REF)</text>
+        <text x="486" y="166" font-size="12.5" font-weight="700" fill="#111318">receipt_auth.ak</text>
+        <text x="486" y="182" font-size="10.5" fill="#474e5c">Mints 1-of-1 Receipt NFT (bond_id)</text>
+        <text x="486" y="195" font-size="10.5" fill="#474e5c">Enforces upfront vesting lock (S7)</text>
+
+        <!-- Inner Node 3: smart_wallet -->
+        <rect x="224" y="214" width="228" height="68" rx="8" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.5"/>
+        <text x="236" y="231" font-family="Geist Mono, monospace" font-size="9.5" font-weight="700" fill="#1d4ed8">SPEND #2 · DEPOSIT</text>
+        <text x="236" y="248" font-size="12" font-weight="700" fill="#111318">ContractsLibrary / smart_wallet</text>
+        <text x="236" y="264" font-size="10.5" fill="#474e5c">Issuer POL Vault · M-of-N signers</text>
+        <text x="236" y="276" font-size="10.5" fill="#474e5c">+ lovelace_spending_period_limit</text>
+
+        <!-- Inner Node 4: bond_proceeds_depositor -->
+        <rect x="474" y="214" width="228" height="68" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5"/>
+        <text x="486" y="231" font-family="Geist Mono, monospace" font-size="9.5" font-weight="700" fill="#047857">WITHDRAW-0 HOOK · 2.3 KB</text>
+        <text x="486" y="248" font-size="12" font-weight="700" fill="#111318">bond_proceeds_depositor.ak</text>
+        <text x="486" y="264" font-size="10.5" fill="#474e5c">Verifies bond provenance atomically</text>
+        <text x="486" y="276" font-size="10.5" fill="#474e5c">Updates { total_raised, fill_count }</text>
+
+        <!-- Link smart_wallet <-> depositor -->
+        <line x1="452" y1="248" x2="472" y2="248" stroke="#047857" stroke-width="1.8" marker-end="url(#arrowGreen)"/>
+
+        <!-- RIGHT OUTPUTS -->
+        <!-- Output 1: linear_vesting -->
+        <line x1="718" y1="156" x2="764" y2="92" stroke="#1d4ed8" stroke-width="2" marker-end="url(#arrowBlue)"/>
+        <rect x="766" y="38" width="342" height="92" rx="10" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.8"/>
+        <text x="780" y="56" font-family="Geist Mono, monospace" font-size="10" font-weight="700" fill="#1d4ed8">OUTPUT #1 · 0 EXUNITS ON LOCK</text>
+        <text x="780" y="74" font-size="13" font-weight="700" fill="#111318">ContractsLibrary / linear_vesting</text>
+        <text x="780" y="92" font-family="Geist Mono, monospace" font-size="10.5" fill="#1e3a8a">stake_cred = Inline(VK(bond_id))</text>
+        <text x="780" y="108" font-family="Geist Mono, monospace" font-size="10.5" fill="#1e3a8a">beneficiary = Script(receipt_auth)</text>
+        <text x="780" y="122" font-size="10.5" fill="#474e5c">Zero-contention per-bond UTxO</text>
+
+        <!-- Output 2: Buyer Receipt NFT -> Secondary OTC -->
+        <line x1="718" y1="176" x2="764" y2="176" stroke="#047857" stroke-width="2" marker-end="url(#arrowGreen)"/>
+        <rect x="766" y="144" width="342" height="66" rx="10" fill="#ecfdf5" stroke="#047857" stroke-width="1.5"/>
+        <text x="780" y="162" font-family="Geist Mono, monospace" font-size="10" font-weight="700" fill="#047857">OUTPUT #2 · BEARER ASSET</text>
+        <text x="780" y="179" font-size="13" font-weight="700" fill="#111318">Receipt NFT → Buyer Wallet / OTC</text>
+        <text x="780" y="196" font-size="10.5" fill="#474e5c">Claim anytime via withdraw-0 · Trade on receipt_swap</text>
+
+        <!-- Output 3: Treasury & Fee -->
+        <line x1="718" y1="248" x2="764" y2="254" stroke="#64748b" stroke-width="2" marker-end="url(#arrowSlate)"/>
+        <rect x="766" y="224" width="342" height="66" rx="10" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.5"/>
+        <text x="780" y="242" font-family="Geist Mono, monospace" font-size="10" font-weight="700" fill="#475569">OUTPUT #3 · TREASURY &amp; FEE ROUTING</text>
+        <text x="780" y="259" font-size="13" font-weight="700" fill="#111318">97.5% Issuer POL · 2.5% Fee Treasury</text>
+        <text x="780" y="276" font-size="10.5" fill="#474e5c">Settled atomically with zero off-chain intermediaries</text>
+      </svg>
+    </div>
+
+    <!-- Bottom Empirical Finding Banner -->
+    <div class="grid-2" style="margin-top: 14px;">
+      <div class="card-inset" style="background: var(--accent-soft); border-color: var(--accent-border); padding: 12px 16px;">
+        <div style="font-size:12.5px; font-weight:700; color:var(--accent); margin-bottom:3px;">
+          Empirical Answer to ContractsLibrary ARCHITECTURE.md §3
+        </div>
+        <div style="font-size:12px; color:var(--ink-secondary); line-height:1.45;">
+          Passing <span class="mono" style="color:var(--ink-primary);">beneficiary = Script(receipt_auth)</span> and embedding <span class="mono" style="color:var(--ink-primary);">bond_id</span> in the stake credential (preserved automatically by <span class="mono">linear_vesting.same_instance</span>) turns unmodified <span class="mono">linear_vesting</span> into a liquid bearer asset with <strong>zero library forks</strong>.
+        </div>
       </div>
-      <div class="card">
-        <div class="card-title">Non-Custodial On-Chain Fee Capture</div>
-        <ul>
-          <li><strong style="color:#e59a3c;">2.50% Primary Bonding Fee</strong> (<span class="mono">fee_bps = 250</span>): automatically routed on-chain to <span class="mono">settings.fee_treasury</span> on every <span class="mono">BuyBond</span>.</li>
-          <li><strong style="color:#e59a3c;">0.50% Secondary OTC Fee</strong> (<span class="mono">secondary_fee_bps = 50</span>): captured on every Receipt NFT trade on <span class="mono">receipt_swap</span>.</li>
-          <li><strong style="color:#fff;">Timelocked Fee Governance:</strong> Bounded on-chain (&le;10% primary, &le;5% secondary) via <span class="mono">ContractsLibrary/settings</span>.</li>
-        </ul>
+      <div class="card-inset" style="background: var(--yield-soft); border-color: var(--yield-border); padding: 12px 16px;">
+        <div style="font-size:12.5px; font-weight:700; color:var(--yield); margin-bottom:3px;">
+          Production Engineering: Solved Real 16 KB Cardano Tx Limit via CIP-33
+        </div>
+        <div style="font-size:12px; color:var(--ink-secondary); line-height:1.45;">
+          Inlining all 4 Plutus V3 validators hit <strong>18,813 B</strong> (&gt; 16,384 B limit). Publishing <span class="mono">bond_market</span> &amp; <span class="mono">receipt_auth</span> as <strong>CIP-33 reference scripts</strong> shaved ~8.6 KB off every fill while using just <strong>8.5% of Cardano's 14M Mem budget</strong> (<span class="mono">1.20M Mem / 405M CPU</span>).
+        </div>
       </div>
     </div>
   </div>
+
   <div class="footer">
-    <span>Sandflux · Business Model</span>
-    <span class="mono">06 / 08</span>
+    <span class="footer-brand">Sandflux · Atomic Plutus V3 Composition</span>
+    <span>Live Preprod BuyBond Tx: de939b62ed9cd691a796bb7524fa24b8a57c73a7e53fea85327b585d6750af0c</span>
+    <span class="page-num">05 / 10</span>
   </div>
 </section>
 
-<!-- SLIDE 7: UNIT ECONOMICS & PROFITABILITY -->
-<section class="slide">
-  <div>
-    <div class="kicker">06 · Unit Economics &amp; Path to Profitability</div>
-    <h2>Lean Infrastructure, Profitable Below $100k Annual Ecosystem Volume</h2>
-    <table>
-      <thead>
-        <tr>
-          <th>Scenario</th>
-          <th class="num">Annual Primary Bond Vol</th>
-          <th class="num">Secondary OTC Vol (20–30%)</th>
-          <th class="num">Gross Protocol Revenue</th>
-          <th class="num">Annual Infra Cost</th>
-          <th class="num">Net Operating Profit</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td><strong>Break-Even</strong> (1 small DAO pilot)</td>
-          <td class="num">$96,000</td>
-          <td class="num">$0</td>
-          <td class="num">$2,400</td>
-          <td class="num">$2,400</td>
-          <td class="num" style="color:#5fc39c;">$0</td>
-        </tr>
-        <tr>
-          <td><strong>Year 1 Conservative</strong> (5 protocols)</td>
-          <td class="num">$2,000,000</td>
-          <td class="num">$400,000</td>
-          <td class="num">$52,000</td>
-          <td class="num">$4,800</td>
-          <td class="num" style="color:#5fc39c;">+$47,200</td>
-        </tr>
-        <tr>
-          <td><strong>Year 2 Growth</strong> (15 protocols + LP bonds)</td>
-          <td class="num">$10,000,000</td>
-          <td class="num">$2,500,000</td>
-          <td class="num">$262,500</td>
-          <td class="num">$9,600</td>
-          <td class="num" style="color:#5fc39c;">+$252,900</td>
-        </tr>
-        <tr>
-          <td><strong>Year 3 Scale</strong> (Cardano POL standard)</td>
-          <td class="num">$25,000,000</td>
-          <td class="num">$7,500,000</td>
-          <td class="num">$662,500</td>
-          <td class="num">$18,000</td>
-          <td class="num" style="color:#5fc39c;">+$644,500</td>
-        </tr>
-      </tbody>
-    </table>
-    <div class="card" style="margin-top:20px;">
-      <div class="card-title">Why Fixed Costs Stay Ultra-Low (~$200/mo at Launch)</div>
-      <div class="muted">Zero off-chain matchers, zero keeper bots, zero oracle subscriptions, and zero backend custody servers. All state lives on Cardano L1; Demeter Blockfrost/Dolos + Vercel static frontend scale effortlessly with &gt;90% gross margins.</div>
+
+<!-- =====================================================================
+     SLIDE 6: LIQUID VESTING LIFECYCLE & REUSE SEPARATION (LIGHT)
+     ===================================================================== -->
+<section class="slide slide-light">
+  <div class="slide-content">
+    <div class="top-meta">
+      <div class="kicker"><span class="kicker-dot"></span>05 · Liquid Vesting, Secondary OTC &amp; Code Ownership</div>
+      <span class="section-pill">Zero-Contention Bearer Assets</span>
+    </div>
+    <h2>Exit Locked Vesting Without Dumping — Plus Clean Open-Source Reuse</h2>
+    <p class="subtitle">
+      Every Receipt NFT unlocks tokens independently with zero global UTxO contention, trades trustlessly via <span class="mono">receipt_swap</span>, and works standalone to wrap any team's vesting schedule.
+    </p>
+
+    <div style="display:grid; grid-template-columns: 0.96fr 1.04fr; gap: 20px; margin-top: 16px; flex: 1;">
+      <!-- Left Column: Visual 4-Stage Bearer Lifecycle -->
+      <div class="card-light" style="display:flex; flex-direction:column; justify-content:space-between; padding: 18px 20px;">
+        <div>
+          <div style="font-size:14.5px; font-weight:700; margin-bottom:12px;">Receipt NFT Lifecycle (Zero DEX Sell Pressure)</div>
+
+          <div style="display:flex; flex-direction:column; gap:11px;">
+            <div style="display:flex; gap:12px; align-items:flex-start;">
+              <div class="mono" style="width:26px; height:26px; border-radius:999px; background:var(--accent); color:#fff; font-size:11.5px; font-weight:700; display:flex; align-items:center; justify-content:center; flex-shrink:0;">1</div>
+              <div>
+                <div style="font-size:13px; font-weight:700;">Partial Claims Keep NFT Alive</div>
+                <div style="font-size:12px; color:var(--ink-secondary); line-height:1.42;">Holder invokes unmodified <span class="mono">linear_vesting.Claim</span> + <span class="mono">receipt_auth</span> withdraw-0. Validator checks matching <span class="mono">bond_id</span> NFT in <span class="mono">tx.inputs</span>; blocks burn while locked tokens remain (S6).</div>
+              </div>
+            </div>
+
+            <div style="display:flex; gap:12px; align-items:flex-start;">
+              <div class="mono" style="width:26px; height:26px; border-radius:999px; background:var(--yield); color:#fff; font-size:11.5px; font-weight:700; display:flex; align-items:center; justify-content:center; flex-shrink:0;">2</div>
+              <div>
+                <div style="font-size:13px; font-weight:700;">List Early on Trustless OTC (<span class="mono">receipt_swap</span>)</div>
+                <div style="font-size:12px; color:var(--ink-secondary); line-height:1.42;">Alice needs liquidity before maturity. She locks her Receipt NFT in <span class="mono">receipt_swap</span> at a fixed ask price. The underlying <span class="mono">linear_vesting</span> UTxO never moves.</div>
+              </div>
+            </div>
+
+            <div style="display:flex; gap:12px; align-items:flex-start;">
+              <div class="mono" style="width:26px; height:26px; border-radius:999px; background:var(--vesting); color:#fff; font-size:11.5px; font-weight:700; display:flex; align-items:center; justify-content:center; flex-shrink:0;">3</div>
+              <div>
+                <div style="font-size:13px; font-weight:700;">Atomic Swap With Anti-Double-Satisfaction</div>
+                <div style="font-size:12px; color:var(--ink-secondary); line-height:1.42;">Bob fills atomically: <strong>99.5%</strong> to Alice, <strong>0.5%</strong> to Fee Treasury — both tagged with <span class="mono">InlineDatum(own_ref)</span> (kills S10 double satisfaction).</div>
+              </div>
+            </div>
+
+            <div style="display:flex; gap:12px; align-items:flex-start;">
+              <div class="mono" style="width:26px; height:26px; border-radius:999px; background:#111318; color:#fff; font-size:11.5px; font-weight:700; display:flex; align-items:center; justify-content:center; flex-shrink:0;">4</div>
+              <div>
+                <div style="font-size:13px; font-weight:700;">Final Claim &amp; Optional NFT Burn</div>
+                <div style="font-size:12px; color:var(--ink-secondary); line-height:1.42;">Bob streams the remaining tokens directly from Alice's original vesting UTxO and burns the Receipt NFT upon 100% maturity.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card-inset" style="margin-top: 10px; padding: 11px 14px; background: var(--vesting-soft); border-color: var(--vesting-border);">
+          <div style="font-size:12px; font-weight:700; color:var(--vesting);">Bonus Utility: Standalone "Wrap Vesting" (Closes S7 Footgun)</div>
+          <div style="font-size:11.5px; color:var(--ink-secondary); margin-top:2px; line-height:1.4;">
+            Any Cardano project vesting contributor/investor tokens can call <span class="mono">receipt_auth.mint</span> standalone — enforcing <span class="mono">start &lt; end &lt; recovery</span> and 100% upfront funding on-chain at lock time.
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Column: Clear Separation of Reuse vs New Sandflux Code -->
+      <div class="card-light" style="display:flex; flex-direction:column; justify-content:space-between; padding: 18px 20px;">
+        <div>
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <div style="font-size:14.5px; font-weight:700;">Explicit Separation: Reused vs. New Code</div>
+            <span class="badge badge-blue">~13.2 KB New Bytecode</span>
+          </div>
+          <table class="clean-table" style="font-size:11.8px;">
+            <thead>
+              <tr>
+                <th>Component</th>
+                <th>Origin</th>
+                <th>Role in Protocol</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="mono" style="font-weight:600;">linear_vesting</td>
+                <td><span class="badge badge-blue">Unmodified CL</span></td>
+                <td>Per-bond streaming &amp; <span class="mono">same_instance</span></td>
+              </tr>
+              <tr>
+                <td class="mono" style="font-weight:600;">smart_wallet + limit</td>
+                <td><span class="badge badge-blue">Unmodified CL</span></td>
+                <td>M-of-N issuer POL vault &amp; spend cap</td>
+              </tr>
+              <tr>
+                <td class="mono" style="font-weight:600;">settings</td>
+                <td><span class="badge badge-blue">Unmodified CL</span></td>
+                <td>Timelocked fee &amp; pause governance</td>
+              </tr>
+              <tr>
+                <td class="mono" style="font-weight:700; color:var(--yield);">bond_market.ak</td>
+                <td><span class="badge badge-green">New · 367 LOC</span></td>
+                <td>Oracle-free SDA auction &amp; fee check</td>
+              </tr>
+              <tr>
+                <td class="mono" style="font-weight:700; color:var(--yield);">receipt_auth.ak</td>
+                <td><span class="badge badge-green">New · 142 LOC</span></td>
+                <td>1-of-1 NFT mint, withdraw-0, wrap S7</td>
+              </tr>
+              <tr>
+                <td class="mono" style="font-weight:700; color:var(--yield);">receipt_swap.ak</td>
+                <td><span class="badge badge-green">New · 92 LOC</span></td>
+                <td>Trustless OTC escrow &amp; OutputRef tag</td>
+              </tr>
+              <tr>
+                <td class="mono" style="font-weight:700; color:var(--yield); font-size:10.8px;">bond_proceeds_depositor.ak</td>
+                <td><span class="badge badge-green">New · 90 LOC</span></td>
+                <td>Stateful smart_wallet depositor hook</td>
+              </tr>
+              <tr>
+                <td class="mono" style="font-weight:700; color:var(--yield);">SDK, Spec &amp; UI</td>
+                <td><span class="badge badge-green">New · Full Stack</span></td>
+                <td>MeshJS v2 SDK, formal spec, React UI</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div style="font-size:11.5px; color:var(--ink-tertiary); margin-top: 8px;">
+          CL = <span class="mono">ContractsLibrary</span> v0.2.0 (<span class="mono">contracts-library-aiken</span> / <span class="mono">@contracts-library/meshjs</span>). Root commit <span class="mono">6ead77b</span> generated cleanly via <span class="mono">cardano-init</span>.
+        </div>
+      </div>
     </div>
   </div>
+
   <div class="footer">
-    <span>Sandflux · Profitability Model</span>
-    <span class="mono">07 / 08</span>
+    <span class="footer-brand">Sandflux · Liquid Vesting &amp; Clean Engineering Scope</span>
+    <span>Live Secondary OTC BuyReceipt Tx: f3b7a85a530ddd2ce6c87b6bcc985a9e6cf74dbc84666b7d363b78dca354bdaa</span>
+    <span class="page-num">06 / 10</span>
   </div>
 </section>
 
-<!-- SLIDE 8: MAINNET ROADMAP ($5K CF SHIP GRANT) -->
-<section class="slide">
-  <div>
-    <div class="kicker">07 · Mainnet Shipping Plan ($5,000 Cardano Foundation Grant)</div>
-    <h2>4-Week Path From Preprod Prototype to Revenue-Generating Mainnet</h2>
-    <div class="grid-3">
-      <div class="card">
-        <div class="card-title">Weeks 1–2 · Security &amp; Audit</div>
-        <div class="muted">Dedicated security review of all 4 Aiken validators (~13 KB total bytecode) with <strong style="color:#fff;">alwaystrue</strong>; expand fuzz coverage and reference-script deployment optimization.</div>
+
+<!-- =====================================================================
+     SLIDE 7: SECURITY-FIRST ENGINEERING & VERIFICATION (DARK OBSIDIAN)
+     ===================================================================== -->
+<section class="slide slide-dark hero-grid-bg">
+  <div class="hero-glow-emerald" style="top:-200px; left:-100px;"></div>
+
+  <div class="slide-content">
+    <div class="top-meta">
+      <div class="kicker"><span class="kicker-dot"></span>06 · Security-First Engineering &amp; Verification</div>
+      <span class="badge badge-green">Formal Spec · spec/sandflux.md</span>
+    </div>
+    <h2 style="color:#fff;">Audit-Grade Threat Model (S1–S11), 453 Passing Checks &amp; Live E2E Proof</h2>
+    <p class="subtitle">
+      Every threat class has formal mathematical invariants, dedicated must-reject Aiken tests, property-based fuzzing, and live on-chain Yaci DevKit rejection tests — with <strong style="color:#34d399;">0 errors and 0 warnings</strong>.
+    </p>
+
+    <!-- Top 4 Bold Stat Tiles -->
+    <div class="grid-4" style="margin-top: 14px;">
+      <div class="card-dark-raised" style="padding: 12px 16px;">
+        <div style="font-size:11px; color:#8b95a7;">Aiken Plutus V3 Suite</div>
+        <div class="mono" style="font-size:24px; font-weight:700; color:#34d399; margin:2px 0;">453 Passed</div>
+        <div style="font-size:11px; color:#9ba5b8;">53 adversarial/unit + 400 fuzz</div>
       </div>
-      <div class="card">
-        <div class="card-title">Week 3 · Mainnet &amp; Pilot Markets</div>
-        <div class="muted">Deploy <span class="mono">settings</span>, <span class="mono">receipt_auth</span>, <span class="mono">bond_market</span>, and <span class="mono">receipt_swap</span> on Cardano Mainnet; onboard first 3 Cardano DAO / DeFi POL bond pilots ($50k–$250k each).</div>
+      <div class="card-dark-raised" style="padding: 12px 16px;">
+        <div style="font-size:11px; color:#8b95a7;">Threat Coverage</div>
+        <div class="mono" style="font-size:24px; font-weight:700; color:#60a5fa; margin:2px 0;">11 / 11</div>
+        <div style="font-size:11px; color:#9ba5b8;">S1–S11 must-reject verified</div>
       </div>
-      <div class="card">
-        <div class="card-title">Week 4+ · LP Bonds &amp; Tx3</div>
-        <div class="muted">Add Minswap / SundaeSwap LP-token quote markets (already supported by generic <span class="mono">AssetClass</span>!), automated Wrap Vesting SDK, and optional Tx3 transaction protocol bindings.</div>
+      <div class="card-dark-raised" style="padding: 12px 16px;">
+        <div style="font-size:11px; color:#8b95a7;">Yaci DevKit Live E2E</div>
+        <div class="mono" style="font-size:24px; font-weight:700; color:#fbbf24; margin:2px 0;">7 / 7 Pass</div>
+        <div style="font-size:11px; color:#9ba5b8;">8 scenarios incl. live S2/S3/S5</div>
+      </div>
+      <div class="card-dark-raised" style="padding: 12px 16px;">
+        <div style="font-size:11px; color:#8b95a7;">Off-Chain Math Parity</div>
+        <div class="mono" style="font-size:24px; font-weight:700; color:#ffffff; margin:2px 0;">6 / 6 Pass</div>
+        <div style="font-size:11px; color:#9ba5b8;">Exact BigInt mirror of pricing.ak</div>
       </div>
     </div>
-    <div class="card" style="margin-top:20px;">
-      <div class="card-title">Live &amp; Verifiable Today on Cardano Preprod</div>
-      <div class="mono" style="font-size:12.5px; color:#d7d9df; margin-top:6px; line-height:1.7;">
-        • <span style="color:#e59a3c;">Live Preprod App</span>: https://sandflux.vercel.app<br/>
-        • <span style="color:#e59a3c;">bond_market</span>: addr_test1wrsq4tdasextg0rsx2qtmw9ef5kp0kt2saxn2rkj46r7fvc29lnvu<br/>
-        • <span style="color:#e59a3c;">Atomic 4-Contract BuyBond Tx</span>: de939b62ed9cd691a796bb7524fa24b8a57c73a7e53fea85327b585d6750af0c<br/>
-        • <span style="color:#e59a3c;">Secondary OTC BuyReceipt Tx</span>: f3b7a85a530ddd2ce6c87b6bcc985a9e6cf74dbc84666b7d363b78dca354bdaa<br/>
-        • <span style="color:#5fc39c;">Reproduce locally</span>: git clone https://github.com/JUICEWRLD998/sandflux &amp;&amp; cd sandflux &amp;&amp; just build &amp;&amp; just test &amp;&amp; just frontend
+
+    <!-- Middle: 3 Grouped Security Defense Columns (Clean & Scannable) -->
+    <div class="grid-3" style="margin-top: 14px;">
+      <div class="card-dark" style="padding: 14px 16px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:9px;">
+          <span style="font-size:13px; font-weight:700; color:#fff;">Auction &amp; Math Integrity</span>
+          <span class="badge badge-blue">S1 · S3 · S9</span>
+        </div>
+        <div style="display:flex; flex-direction:column; gap:7px; font-size:11.8px; color:#b8c0cf; line-height:1.42;">
+          <div><strong class="mono" style="color:#93c5fd;">S1</strong> <strong style="color:#fff;">Window Gaming:</strong> Decay floored on <span class="mono">valid_from</span>; window ≤ <span class="mono">max_tx_window_ms</span>.</div>
+          <div><strong class="mono" style="color:#93c5fd;">S3</strong> <strong style="color:#fff;">Fee/Quote Underpay:</strong> Exact integer ceiling rounding (<span class="mono">quote_ceil</span>, <span class="mono">fee_ceil</span>) rejects even 1 lovelace short.</div>
+          <div><strong class="mono" style="color:#93c5fd;">S9</strong> <strong style="color:#fff;">Order Splitting:</strong> 100-run fuzz proof (<span class="mono">prop_anti_splitting_universal</span>) proves splitting never saves ADA.</div>
+        </div>
+      </div>
+
+      <div class="card-dark" style="padding: 14px 16px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:9px;">
+          <span style="font-size:13px; font-weight:700; color:#fff;">Vesting &amp; Bearer Auth</span>
+          <span class="badge badge-green">S2 · S5 · S6 · S7 · S8</span>
+        </div>
+        <div style="display:flex; flex-direction:column; gap:7px; font-size:11.8px; color:#b8c0cf; line-height:1.42;">
+          <div><strong class="mono" style="color:#34d399;">S2</strong> <strong style="color:#fff;">Vesting Spoof:</strong> Exact <span class="mono">VestingDatum</span> pinned to <span class="mono">valid_until</span> + <span class="mono">receipt_auth</span>.</div>
+          <div><strong class="mono" style="color:#34d399;">S5/S6</strong> <strong style="color:#fff;">Claim Theft / Burn:</strong> Per-input <span class="mono">bond_id</span> NFT verification; blocks burn if locked tokens remain.</div>
+          <div><strong class="mono" style="color:#34d399;">S7/S8</strong> <strong style="color:#fff;">Wrap &amp; DoS:</strong> 100% upfront funding on mint; <span class="mono">publish</span> blocks credential deregistration.</div>
+        </div>
+      </div>
+
+      <div class="card-dark" style="padding: 14px 16px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:9px;">
+          <span style="font-size:13px; font-weight:700; color:#fff;">Treasury, OTC &amp; Governance</span>
+          <span class="badge badge-amber">S4 · S10 · S11</span>
+        </div>
+        <div style="display:flex; flex-direction:column; gap:7px; font-size:11.8px; color:#b8c0cf; line-height:1.42;">
+          <div><strong class="mono" style="color:#fbbf24;">S4</strong> <strong style="color:#fff;">Decoy Substitution:</strong> Strict NFT token authentication on <span class="mono">settings</span> ref input and issuer <span class="mono">smart_wallet</span>.</div>
+          <div><strong class="mono" style="color:#fbbf24;">S10</strong> <strong style="color:#fff;">OTC Double Satisfaction:</strong> Seller &amp; fee outputs tagged with <span class="mono">InlineDatum(own_ref)</span>.</div>
+          <div><strong class="mono" style="color:#fbbf24;">S11</strong> <strong style="color:#fff;">Pause Trap:</strong> Buys halt when paused, but issuers can always close markets and reclaim unsold supply.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Visual ExUnits Headroom Bar -->
+    <div class="card-dark" style="margin-top: 14px; padding: 14px 20px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 10px;">
+        <span style="font-size:12.5px; font-weight:700; color:#fff;">Measured On-Chain Execution Efficiency vs. Cardano 14M Mem Transaction Limit</span>
+        <span class="mono" style="font-size:11px; color:#34d399;">&gt;91% Headroom Remaining</span>
+      </div>
+      <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap: 22px;">
+        <div>
+          <div style="display:flex; justify-content:space-between; font-size:11.5px; margin-bottom:5px;">
+            <span class="mono" style="color:#e2e8f0; font-weight:600;">BuyBond (4-in-1 Atomic)</span>
+            <span class="mono" style="color:#60a5fa; font-weight:700;">1.20M Mem (8.5%)</span>
+          </div>
+          <div style="height:8px; background:rgba(255,255,255,0.09); border-radius:999px; overflow:hidden;">
+            <div style="width:8.5%; height:100%; background:#3b82f6; border-radius:999px;"></div>
+          </div>
+        </div>
+        <div>
+          <div style="display:flex; justify-content:space-between; font-size:11.5px; margin-bottom:5px;">
+            <span class="mono" style="color:#e2e8f0; font-weight:600;">BuyReceipt (OTC Swap)</span>
+            <span class="mono" style="color:#fbbf24; font-weight:700;">0.30M Mem (2.2%)</span>
+          </div>
+          <div style="height:8px; background:rgba(255,255,255,0.09); border-radius:999px; overflow:hidden;">
+            <div style="width:2.2%; min-width:7px; height:100%; background:#fbbf24; border-radius:999px;"></div>
+          </div>
+        </div>
+        <div>
+          <div style="display:flex; justify-content:space-between; font-size:11.5px; margin-bottom:5px;">
+            <span class="mono" style="color:#e2e8f0; font-weight:600;">ClaimBond (Withdraw-0)</span>
+            <span class="mono" style="color:#34d399; font-weight:700;">0.18M Mem (1.3%)</span>
+          </div>
+          <div style="height:8px; background:rgba(255,255,255,0.09); border-radius:999px; overflow:hidden;">
+            <div style="width:1.3%; min-width:5px; height:100%; background:#34d399; border-radius:999px;"></div>
+          </div>
+        </div>
       </div>
     </div>
   </div>
+
   <div class="footer">
-    <span>Sandflux · Built by Fadhlullah Mustapha (@JUICEWRLD998)</span>
-    <span class="mono">08 / 08</span>
+    <span class="footer-brand">Sandflux · Security &amp; Audit Posture</span>
+    <span>Run locally anytime: just build &amp;&amp; just test (453 Aiken + 6 pricing + 7 Yaci DevKit E2E)</span>
+    <span class="page-num">07 / 10</span>
+  </div>
+</section>
+
+
+<!-- =====================================================================
+     SLIDE 8: BUSINESS MODEL & TARGET CUSTOMERS (LIGHT)
+     ===================================================================== -->
+<section class="slide slide-light">
+  <div class="slide-content">
+    <div class="top-meta">
+      <div class="kicker"><span class="kicker-dot"></span>07 · Real Customer &amp; Business Model</div>
+      <span class="section-pill">Non-Custodial On-Chain Revenue</span>
+    </div>
+    <h2>Who Pays &amp; How Sandflux Earns Real Protocol Revenue on Day One</h2>
+    <p class="subtitle">
+      No speculative governance token required to monetize. Fees are enforced directly in Plutus V3 validators and settled atomically in ADA, stablecoins, or LP tokens on every fill.
+    </p>
+
+    <div class="grid-2" style="margin-top: 18px; flex: 1;">
+      <!-- Left: Paying Customers -->
+      <div style="display:flex; flex-direction:column; gap: 14px;">
+        <div class="card-light" style="padding: 18px 20px; flex: 1;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <span style="font-size:15px; font-weight:700;">Primary Paying Customers</span>
+            <span class="badge badge-blue">Supply Side (B2DAO)</span>
+          </div>
+
+          <div style="display:flex; flex-direction:column; gap: 12px;">
+            <div class="card-inset" style="padding: 12px 14px;">
+              <div style="font-size:13px; font-weight:700; color:var(--ink-primary);">1. Cardano DeFi Protocols, DEXs &amp; Stablecoin Issuers</div>
+              <div style="font-size:12.2px; color:var(--ink-secondary); margin-top:3px; line-height:1.45;">
+                Replace perpetual farm emissions by converting native treasury tokens into permanent ADA, USDM, or Minswap/SundaeSwap LP reserves at 5–15% discount with zero DEX price impact.
+              </div>
+            </div>
+
+            <div class="card-inset" style="padding: 12px 14px;">
+              <div style="font-size:13px; font-weight:700; color:var(--ink-primary);">2. Catalyst-Funded DAOs &amp; Token Launches</div>
+              <div style="font-size:12.2px; color:var(--ink-secondary); margin-top:3px; line-height:1.45;">
+                Raise operational ADA runway directly into M-of-N spend-capped <span class="mono">smart_wallet</span> treasuries, and issue tradeable vested contributor/investor Receipt NFTs.
+              </div>
+            </div>
+
+            <div class="card-inset" style="padding: 12px 14px;">
+              <div style="font-size:13px; font-weight:700; color:var(--ink-primary);">3. Secondary Demand: Yield &amp; Discount Buyers</div>
+              <div style="font-size:12.2px; color:var(--ink-secondary); margin-top:3px; line-height:1.45;">
+                Long-term ADA holders and funds acquire quality Cardano protocol tokens below spot without risking impermanent loss or illiquid lockups.
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: On-Chain Fee Engine -->
+      <div style="display:flex; flex-direction:column; gap: 14px;">
+        <div class="card-light" style="padding: 18px 20px; border-top: 4px solid var(--yield);">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <div>
+              <div class="mono" style="font-size:10.5px; color:var(--yield); font-weight:700; text-transform:uppercase;">Revenue Stream #1 · Primary Market</div>
+              <div style="font-size:16px; font-weight:700; margin-top:2px;">Primary POL Bonding Fee</div>
+            </div>
+            <div class="mono" style="font-size:32px; font-weight:800; color:var(--yield);">2.50%</div>
+          </div>
+          <p style="font-size:12.5px; color:var(--ink-secondary); margin-top:8px; line-height:1.48;">
+            Enforced in <span class="mono">bond_market.ak</span> (<span class="mono">fee_bps = 250</span>, ceiling math). Automatically routed to <span class="mono">settings.fee_treasury</span> inside every <span class="mono">BuyBond</span> tx. Issuers pay <strong>$0 upfront</strong> — success-only monetization.
+          </p>
+        </div>
+
+        <div class="card-light" style="padding: 18px 20px; border-top: 4px solid var(--accent);">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <div>
+              <div class="mono" style="font-size:10.5px; color:var(--accent); font-weight:700; text-transform:uppercase;">Revenue Stream #2 · Secondary OTC</div>
+              <div style="font-size:16px; font-weight:700; margin-top:2px;">Receipt NFT Swap Fee</div>
+            </div>
+            <div class="mono" style="font-size:32px; font-weight:800; color:var(--accent);">0.50%</div>
+          </div>
+          <p style="font-size:12.5px; color:var(--ink-secondary); margin-top:8px; line-height:1.48;">
+            Enforced in <span class="mono">receipt_swap.ak</span> (<span class="mono">secondary_fee_bps = 50</span>). Captured atomically on every peer-to-peer Receipt NFT trade — turning locked vesting volume into recurring exchange revenue.
+          </p>
+        </div>
+
+        <div class="card-inset" style="padding: 13px 16px; background: #111318; color: #f5f7fa;">
+          <div style="font-size:12.5px; font-weight:700; color:#93c5fd;">Hard-Capped, Timelocked Fee Governance</div>
+          <div style="font-size:12px; color:#cbd5e1; margin-top:3px; line-height:1.45;">
+            Protocol fees are bounded on-chain (≤10% primary, ≤5% secondary) via <span class="mono">ContractsLibrary/settings</span> (<span class="mono">Propose → Delay → Apply</span>) so DAOs trust permanent, transparent terms.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">
+    <span class="footer-brand">Sandflux · Non-Custodial Protocol Economics</span>
+    <span>Fee logic verified in on-chain/lib/sandflux/pricing.ak &amp; on-chain/validators/receipt_swap.ak</span>
+    <span class="page-num">08 / 10</span>
+  </div>
+</section>
+
+
+<!-- =====================================================================
+     SLIDE 9: UNIT ECONOMICS & PATH TO PROFITABILITY (LIGHT + SVG CHART)
+     ===================================================================== -->
+<section class="slide slide-light">
+  <div class="slide-content">
+    <div class="top-meta">
+      <div class="kicker"><span class="kicker-dot"></span>08 · Unit Economics &amp; Path to Profitability</div>
+      <span class="section-pill">&gt;90% Operating Margin</span>
+    </div>
+    <h2>Profitable Below $100k Annual Ecosystem Volume — Ultra-Lean Fixed Costs</h2>
+    <p class="subtitle">
+      Because Sandflux runs 100% natively on Cardano L1 with zero keeper bots, zero matching servers, and zero paid oracles, fixed launch infrastructure costs just <strong style="color:var(--ink-primary);">~$200/month ($2,400/year)</strong>.
+    </p>
+
+    <div style="display:grid; grid-template-columns: 0.92fr 1.18fr; gap: 20px; margin-top: 16px; flex: 1;">
+      <!-- Left: Visual SVG Multi-Year Revenue vs Cost Growth Chart -->
+      <div class="card-light" style="padding: 18px 20px; display:flex; flex-direction:column; justify-content:space-between;">
+        <div>
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <div style="font-size:14px; font-weight:700;">Protocol Revenue vs. Infra Cost</div>
+            <span class="mono" style="font-size:10.5px; color:var(--yield); font-weight:600;">USD / Year</span>
+          </div>
+          <div style="display:flex; gap:14px; margin-top:6px; font-size:11px; color:var(--ink-secondary);">
+            <span><span style="display:inline-block; width:9px; height:9px; border-radius:2px; background:#1d4ed8; margin-right:5px;"></span>Gross Revenue</span>
+            <span><span style="display:inline-block; width:9px; height:9px; border-radius:2px; background:#047857; margin-right:5px;"></span>Net Profit</span>
+            <span><span style="display:inline-block; width:9px; height:9px; border-radius:2px; background:#cbd5e1; margin-right:5px;"></span>Infra Cost</span>
+          </div>
+
+          <svg viewBox="0 0 430 250" width="100%" style="margin-top: 10px; display:block;">
+            <!-- Y Grid Lines -->
+            <line x1="54" y1="26" x2="416" y2="26" stroke="#eef0f4" stroke-width="1"/>
+            <line x1="54" y1="74" x2="416" y2="74" stroke="#eef0f4" stroke-width="1"/>
+            <line x1="54" y1="122" x2="416" y2="122" stroke="#eef0f4" stroke-width="1"/>
+            <line x1="54" y1="170" x2="416" y2="170" stroke="#eef0f4" stroke-width="1"/>
+            <line x1="54" y1="216" x2="416" y2="216" stroke="#cbd5e1" stroke-width="1.2"/>
+
+            <!-- Y Labels -->
+            <text x="46" y="30" text-anchor="end" font-family="Geist Mono, monospace" font-size="10" fill="#6b7280">$700k</text>
+            <text x="46" y="78" text-anchor="end" font-family="Geist Mono, monospace" font-size="10" fill="#6b7280">$525k</text>
+            <text x="46" y="126" text-anchor="end" font-family="Geist Mono, monospace" font-size="10" fill="#6b7280">$350k</text>
+            <text x="46" y="174" text-anchor="end" font-family="Geist Mono, monospace" font-size="10" fill="#6b7280">$175k</text>
+            <text x="46" y="220" text-anchor="end" font-family="Geist Mono, monospace" font-size="10" fill="#6b7280">$0</text>
+
+            <!-- Group 1: Break-Even ($2.4k rev / $0 net / $2.4k cost) -->
+            <rect x="68" y="212" width="18" height="4" rx="1.5" fill="#1d4ed8"/>
+            <rect x="89" y="214" width="18" height="2" rx="1" fill="#047857" opacity="0.3"/>
+            <rect x="110" y="212" width="18" height="4" rx="1.5" fill="#cbd5e1"/>
+            <text x="98" y="204" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9.5" font-weight="600" fill="#474e5c">$2.4k / $0</text>
+            <text x="98" y="234" text-anchor="middle" font-size="10.5" font-weight="600" fill="#111318">Break-Even</text>
+            <text x="98" y="246" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9" fill="#6b7280">$96k vol</text>
+
+            <!-- Group 2: Year 1 ($52k rev / $47.2k net / $4.8k cost) -->
+            <rect x="158" y="201" width="18" height="15" rx="2.5" fill="#1d4ed8"/>
+            <rect x="179" y="203" width="18" height="13" rx="2.5" fill="#047857"/>
+            <rect x="200" y="212" width="18" height="4" rx="1.5" fill="#cbd5e1"/>
+            <text x="188" y="194" text-anchor="middle" font-family="Geist Mono, monospace" font-size="10" font-weight="700" fill="#047857">+$47.2k</text>
+            <text x="188" y="234" text-anchor="middle" font-size="10.5" font-weight="600" fill="#111318">Year 1</text>
+            <text x="188" y="246" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9" fill="#6b7280">5 DAOs</text>
+
+            <!-- Group 3: Year 2 ($262.5k rev / $252.9k net / $9.6k cost) -->
+            <rect x="248" y="144" width="18" height="72" rx="2.5" fill="#1d4ed8"/>
+            <rect x="269" y="147" width="18" height="69" rx="2.5" fill="#047857"/>
+            <rect x="290" y="211" width="18" height="5" rx="1.5" fill="#cbd5e1"/>
+            <text x="278" y="137" text-anchor="middle" font-family="Geist Mono, monospace" font-size="10" font-weight="700" fill="#047857">+$252.9k</text>
+            <text x="278" y="234" text-anchor="middle" font-size="10.5" font-weight="600" fill="#111318">Year 2</text>
+            <text x="278" y="246" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9" fill="#6b7280">15 DAOs</text>
+
+            <!-- Group 4: Year 3 ($662.5k rev / $644.5k net / $18k cost) -->
+            <rect x="338" y="36" width="18" height="180" rx="2.5" fill="#1d4ed8"/>
+            <rect x="359" y="41" width="18" height="175" rx="2.5" fill="#047857"/>
+            <rect x="380" y="209" width="18" height="7" rx="1.5" fill="#cbd5e1"/>
+            <text x="368" y="28" text-anchor="middle" font-family="Geist Mono, monospace" font-size="10.5" font-weight="700" fill="#047857">+$644.5k</text>
+            <text x="368" y="234" text-anchor="middle" font-size="10.5" font-weight="600" fill="#111318">Year 3</text>
+            <text x="368" y="246" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9" fill="#6b7280">POL Std</text>
+          </svg>
+        </div>
+
+        <div class="card-inset" style="padding: 10px 12px; font-size: 11.5px; color: var(--ink-secondary); line-height: 1.42;">
+          <strong style="color:var(--ink-primary);">Benchmark Sanity Check:</strong> Year 3 ($25M primary vol) equals just <strong>5%</strong> of historical EVM Bond Protocol / Olympus Pro volume ($500M+).
+        </div>
+      </div>
+
+      <!-- Right: Crisp Financial Table + Lean Cost Breakdown -->
+      <div style="display:flex; flex-direction:column; gap: 14px; justify-content:space-between;">
+        <div class="card-light" style="padding: 18px 20px;">
+          <div style="font-size:14px; font-weight:700; margin-bottom:10px;">3-Year Unit Economics Model (2.5% Primary · 0.5% Secondary)</div>
+          <table class="clean-table" style="font-size:12px;">
+            <thead>
+              <tr>
+                <th>Scenario</th>
+                <th class="num">Primary Vol</th>
+                <th class="num">OTC Vol</th>
+                <th class="num">Revenue</th>
+                <th class="num">Infra</th>
+                <th class="num">Net Profit</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="highlight-row">
+                <td><strong>Break-Even</strong> <span style="color:var(--ink-tertiary); font-weight:400;">(1 pilot)</span></td>
+                <td class="num">$96,000</td>
+                <td class="num">$0</td>
+                <td class="num">$2,400</td>
+                <td class="num">$2,400</td>
+                <td class="num" style="color:var(--accent);">$0</td>
+              </tr>
+              <tr>
+                <td><strong>Year 1</strong> <span style="color:var(--ink-tertiary);">(5 DAOs)</span></td>
+                <td class="num">$2,000,000</td>
+                <td class="num">$400,000</td>
+                <td class="num">$52,000</td>
+                <td class="num">$4,800</td>
+                <td class="num" style="color:var(--yield); font-weight:700;">+$47,200</td>
+              </tr>
+              <tr>
+                <td><strong>Year 2</strong> <span style="color:var(--ink-tertiary);">(15 DAOs + LP)</span></td>
+                <td class="num">$10,000,000</td>
+                <td class="num">$2,500,000</td>
+                <td class="num">$262,500</td>
+                <td class="num">$9,600</td>
+                <td class="num" style="color:var(--yield); font-weight:700;">+$252,900</td>
+              </tr>
+              <tr>
+                <td><strong>Year 3</strong> <span style="color:var(--ink-tertiary);">(POL Standard)</span></td>
+                <td class="num">$25,000,000</td>
+                <td class="num">$7,500,000</td>
+                <td class="num">$662,500</td>
+                <td class="num">$18,000</td>
+                <td class="num" style="color:var(--yield); font-weight:700;">+$644,500</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="grid-2" style="gap: 14px;">
+          <div class="card-light" style="padding: 14px 16px;">
+            <div class="mono" style="font-size:10.5px; color:var(--accent); font-weight:700;">WHY COSTS STAY ~$200 / MO</div>
+            <div style="font-size:13px; font-weight:700; margin:4px 0;">Zero Off-Chain Keepers</div>
+            <p style="font-size:12px; color:var(--ink-secondary); line-height:1.45;">
+              All auction pricing, vesting, and OTC settlement execute purely on Cardano L1. Stack is only Demeter Blockfrost/Dolos RPC + static Vercel hosting.
+            </p>
+          </div>
+          <div class="card-light" style="padding: 14px 16px;">
+            <div class="mono" style="font-size:10.5px; color:var(--yield); font-weight:700;">IMMEDIATE PROFITABILITY</div>
+            <div style="font-size:13px; font-weight:700; margin:4px 0;">1 Small DAO Campaign</div>
+            <p style="font-size:12px; color:var(--ink-secondary); line-height:1.45;">
+              Just <strong>$8,000/month</strong> in ecosystem bond volume covers 100% of annual operating overhead. Every additional DAO scales at &gt;95% gross margin.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">
+    <span class="footer-brand">Sandflux · Sustainable DeFi Unit Economics</span>
+    <span>Secondary OTC volume modeled conservatively at 20% (Yr 1) → 30% (Yr 3) of primary bond volume</span>
+    <span class="page-num">09 / 10</span>
+  </div>
+</section>
+
+
+<!-- =====================================================================
+     SLIDE 10: MAINNET ROADMAP ($5K CF GRANT) & LIVE PREPROD PROOF (DARK)
+     ===================================================================== -->
+<section class="slide slide-dark hero-grid-bg">
+  <div class="hero-glow"></div>
+  <div class="hero-glow-emerald"></div>
+
+  <div class="slide-content">
+    <div class="top-meta">
+      <div class="kicker"><span class="kicker-dot"></span>09 · Mainnet Shipping Plan ($5,000 Cardano Foundation Grant)</div>
+      <span class="badge badge-green">Ready to Ship · 4-Week Path</span>
+    </div>
+    <h2 style="color:#fff;">4 Weeks From Preprod Prototype to Revenue-Generating Cardano Mainnet</h2>
+    <p class="subtitle">
+      Core smart contracts (~13.2 KB total bytecode), formal spec, and 11 Preprod transactions are already live. The <strong style="color:#fff;">$5,000 CF Ship Grant</strong> &amp; <strong style="color:#fff;">alwaystrue</strong> support unlock rapid Mainnet launch.
+    </p>
+
+    <!-- 3-Phase Roadmap Timeline -->
+    <div class="grid-3" style="margin-top: 16px;">
+      <div class="card-dark-raised" style="border-top: 3px solid #3b82f6; padding: 16px 18px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+          <span class="badge badge-blue">WEEKS 1–2</span>
+          <span class="mono" style="font-size:10.5px; color:#8b95a7;">Audit &amp; Hardening</span>
+        </div>
+        <div style="font-size:15px; font-weight:700; color:#fff; margin-bottom:6px;">Plutus V3 Security Review</div>
+        <p style="font-size:12.2px; color:#aeb6c5; line-height:1.48;">
+          Focused security review of all 4 custom validators (~13.2 KB total) with <strong style="color:#fff;">alwaystrue</strong>; expand fuzz coverage and finalize immutable CIP-33 reference script deployment.
+        </p>
+      </div>
+
+      <div class="card-dark-raised" style="border-top: 3px solid #34d399; padding: 16px 18px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+          <span class="badge badge-green">WEEK 3</span>
+          <span class="mono" style="font-size:10.5px; color:#8b95a7;">Mainnet Launch</span>
+        </div>
+        <div style="font-size:15px; font-weight:700; color:#fff; margin-bottom:6px;">Mainnet + First 3 DAO Pilots</div>
+        <p style="font-size:12.2px; color:#aeb6c5; line-height:1.48;">
+          Deploy <span class="mono" style="color:#e2e8f0;">settings</span>, <span class="mono" style="color:#e2e8f0;">receipt_auth</span>, <span class="mono" style="color:#e2e8f0;">bond_market</span>, and <span class="mono" style="color:#e2e8f0;">receipt_swap</span> on Mainnet; onboard 3 Cardano DAO POL campaigns ($50k–$250k each → immediate profitability).
+        </p>
+      </div>
+
+      <div class="card-dark-raised" style="border-top: 3px solid #fbbf24; padding: 16px 18px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+          <span class="badge badge-amber">MONTH 2+</span>
+          <span class="mono" style="font-size:10.5px; color:#8b95a7;">Ecosystem Scale</span>
+        </div>
+        <div style="font-size:15px; font-weight:700; color:#fff; margin-bottom:6px;">Browser CIP-30, LP Bonds &amp; Tx3</div>
+        <p style="font-size:12.2px; color:#aeb6c5; line-height:1.48;">
+          Wire direct browser CIP-30 signing, enable Minswap/SundaeSwap LP quote markets (already supported by generic <span class="mono">AssetClass</span>), Kupo/Dolos/Tx3 sync, and upstream <span class="mono">ContractsLibrary</span> patterns.
+        </p>
+      </div>
+    </div>
+
+    <!-- Bottom Live & Verifiable Preprod Proof Panel (Clickable Links in PDF!) -->
+    <div class="card-dark" style="margin-top: 16px; padding: 18px 22px; flex: 1; display:flex; flex-direction:column; justify-content:space-between;">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <div style="font-size:14.5px; font-weight:700; color:#fff;">Live &amp; Verifiable Today on Cardano Preprod (11 Confirmed Transactions)</div>
+        <span class="mono" style="font-size:11px; color:#34d399;">All links clickable in PDF ↗</span>
+      </div>
+
+      <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 12px 24px; margin-top: 12px;">
+        <a href="https://sandflux.vercel.app" style="display:flex; justify-content:space-between; align-items:center; padding:9px 12px; background:rgba(59,130,246,0.12); border:1px solid rgba(59,130,246,0.3); border-radius:8px;">
+          <span style="font-size:12px; font-weight:600; color:#fff;">Live Preprod Web App</span>
+          <span class="mono" style="font-size:11.5px; color:#93c5fd;">sandflux.vercel.app ↗</span>
+        </a>
+
+        <a href="https://github.com/JUICEWRLD998/sandflux" style="display:flex; justify-content:space-between; align-items:center; padding:9px 12px; background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.12); border-radius:8px;">
+          <span style="font-size:12px; font-weight:600; color:#fff;">Open-Source Repository</span>
+          <span class="mono" style="font-size:11.5px; color:#cbd5e1;">github.com/JUICEWRLD998/sandflux ↗</span>
+        </a>
+
+        <a href="https://preprod.cardanoscan.io/transaction/de939b62ed9cd691a796bb7524fa24b8a57c73a7e53fea85327b585d6750af0c" style="display:flex; justify-content:space-between; align-items:center; padding:9px 12px; background:rgba(52,211,153,0.09); border:1px solid rgba(52,211,153,0.26); border-radius:8px;">
+          <span style="font-size:12px; font-weight:600; color:#fff;">Atomic 4-Contract BuyBond Tx</span>
+          <span class="mono" style="font-size:11.5px; color:#34d399;">de939b62...50af0c ↗</span>
+        </a>
+
+        <a href="https://preprod.cardanoscan.io/transaction/f3b7a85a530ddd2ce6c87b6bcc985a9e6cf74dbc84666b7d363b78dca354bdaa" style="display:flex; justify-content:space-between; align-items:center; padding:9px 12px; background:rgba(52,211,153,0.09); border:1px solid rgba(52,211,153,0.26); border-radius:8px;">
+          <span style="font-size:12px; font-weight:600; color:#fff;">Secondary OTC BuyReceipt Tx</span>
+          <span class="mono" style="font-size:11.5px; color:#34d399;">f3b7a85a...54bdaa ↗</span>
+        </a>
+
+        <a href="https://preprod.cardanoscan.io/address/addr_test1wrsq4tdasextg0rsx2qtmw9ef5kp0kt2saxn2rkj46r7fvc29lnvu" style="display:flex; justify-content:space-between; align-items:center; padding:9px 12px; background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.1); border-radius:8px;">
+          <span style="font-size:12px; font-weight:600; color:#e2e8f0;">bond_market Script Address</span>
+          <span class="mono" style="font-size:11px; color:#9ba5b8;">addr_test1wrsq...29lnvu ↗</span>
+        </a>
+
+        <a href="https://preprod.cardanoscan.io/address/addr_test1wrcv6v6ya4czny00nndwzppkjuzsxet7g0h8v2cd0g5etrcdj5856" style="display:flex; justify-content:space-between; align-items:center; padding:9px 12px; background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.1); border-radius:8px;">
+          <span style="font-size:12px; font-weight:600; color:#e2e8f0;">Issuer POL smart_wallet Vault</span>
+          <span class="mono" style="font-size:11px; color:#9ba5b8;">addr_test1wrcv...dj5856 ↗</span>
+        </a>
+      </div>
+
+      <div style="margin-top: 12px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,0.08); display:flex; justify-content:space-between; align-items:center; font-size:11.5px;">
+        <span class="mono" style="color:#9ba5b8;">Reproduce locally: <span style="color:#34d399;">git clone https://github.com/JUICEWRLD998/sandflux &amp;&amp; just build &amp;&amp; just test &amp;&amp; just frontend</span></span>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">
+    <span class="footer-brand">Sandflux · Built by Fadhlullah Mustapha (@JUICEWRLD998)</span>
+    <span>Cardano DevX Hackathon 2026 · MIT License</span>
+    <span class="page-num">10 / 10</span>
   </div>
 </section>
 

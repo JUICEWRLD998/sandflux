@@ -13,12 +13,14 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { CONTRACTS_MANIFEST, type MarketItem } from "../data/protocolData";
+import type { LivePreprodSnapshot } from "../lib/preprod";
 import { truncateHash } from "../lib/sdaMath";
 import { Button } from "../components/ui/Button";
 
 type Props = {
   markets: MarketItem[];
   feeBps: number;
+  liveSnapshot: LivePreprodSnapshot | null;
   onApplyGovernanceFee: (newFeeBps: number) => void;
   onOpenInvariants: () => void;
 };
@@ -41,6 +43,7 @@ const PREPROD_EXPLORER_LINKS: Record<string, string> = {
 export function TreasuryView({
   markets,
   feeBps,
+  liveSnapshot,
   onApplyGovernanceFee,
   onOpenInvariants,
 }: Props) {
@@ -241,7 +244,7 @@ export function TreasuryView({
                   Max Tx Window
                 </div>
                 <div className="mt-1 font-mono text-base font-semibold text-[var(--ink-primary)] tabular">
-                  300,000 ms
+                  {(liveSnapshot?.settings?.maxTxWindowMs ?? 300_000).toLocaleString()} ms
                 </div>
               </div>
               <div className="sand-inset-panel p-3">
@@ -249,7 +252,7 @@ export function TreasuryView({
                   Min Vesting Floor
                 </div>
                 <div className="mt-1 font-mono text-base font-semibold text-[var(--ink-primary)] tabular">
-                  60,000 ms
+                  {(liveSnapshot?.settings?.minVestingMs ?? 60_000).toLocaleString()} ms
                 </div>
               </div>
               <div className="sand-inset-panel p-3">
@@ -258,7 +261,7 @@ export function TreasuryView({
                 </div>
                 <div className="mt-1 inline-flex items-center gap-1.5 font-mono text-sm font-semibold text-[var(--yield)]">
                   <CheckCircle2 className="h-3.5 w-3.5" />
-                  Active (Unpaused)
+                  {liveSnapshot?.settings?.paused ? "Paused" : "Active (Unpaused)"}
                 </div>
               </div>
             </div>
@@ -337,9 +340,17 @@ export function TreasuryView({
               {CONTRACTS_MANIFEST.compiler} · {CONTRACTS_MANIFEST.contractsLibraryVersion}
             </p>
           </div>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--yield-soft)] px-2.5 py-1 font-mono text-[11px] font-medium text-[var(--yield)]">
-            <ShieldCheck className="h-3.5 w-3.5" />7 Validators Deployed
-          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            {liveSnapshot && (
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--hairline)] bg-[var(--sand-inset)] px-2.5 py-1 font-mono text-[11px] text-[var(--ink-secondary)] tabular">
+                <span className="h-1.5 w-1.5 rounded-full bg-[var(--yield)]" />
+                L1 Synced · {liveSnapshot.verifiedUtxoCount} Live UTxOs ({liveSnapshot.providerLabel})
+              </span>
+            )}
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--yield-soft)] px-2.5 py-1 font-mono text-[11px] font-medium text-[var(--yield)]">
+              <ShieldCheck className="h-3.5 w-3.5" />8 Validators Deployed
+            </span>
+          </div>
         </div>
 
         <div className="overflow-x-auto">

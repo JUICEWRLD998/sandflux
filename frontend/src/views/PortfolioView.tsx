@@ -209,15 +209,21 @@ export function PortfolioView({
                           <Copy className="h-3 w-3" />
                         </button>
                         <span>·</span>
-                        <a
-                          href={`https://preprod.cardanoscan.io/address/${bond.vestingAddress}`}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="inline-flex items-center gap-1 text-[var(--accent)] hover:underline"
-                        >
-                          Vesting UTxO {truncateHash(bond.vestingAddress, 12, 6)}
-                          <ArrowUpRight className="h-3 w-3" />
-                        </a>
+                        {bond.isOnChain ? (
+                          <a
+                            href={`https://preprod.cardanoscan.io/address/${bond.vestingAddress}`}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1 text-[var(--accent)] hover:underline"
+                          >
+                            Live Preprod UTxO {truncateHash(bond.vestingAddress, 12, 6)}
+                            <ArrowUpRight className="h-3 w-3" />
+                          </a>
+                        ) : (
+                          <span className="inline-flex items-center gap-1.5 text-[var(--ink-tertiary)]">
+                            Simulated linear_vesting UTxO
+                          </span>
+                        )}
                       </div>
                     </div>
                   </div>

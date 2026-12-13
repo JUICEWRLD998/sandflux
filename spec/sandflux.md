@@ -250,3 +250,8 @@ Given a transaction with finite validity bounds `[valid_from, valid_until]` sati
 | **S9** | Dust zero-cost fill, whale drain, or market capacity theft | `0 < payout_qty <= min(remaining_capacity, max_payout_per_tx)`, `required_quote > 0`, exact remainder preservation or NFT burn on sellout. |
 | **S10** | Secondary OTC double satisfaction (`receipt_swap`) | Both seller payout and protocol fee outputs carry `InlineDatum(own_ref)` bound to the exact spent listing `OutputReference`. |
 | **S11** | Unauthorized market close or listing cancel | Both require `authorization.is_authorized(issuer / seller)` and remain available during pause. |
+
+### 7.1 Operational Invariants & Mainnet Audit Hardening
+
+- **Treasury vs. Fee Output Distinctness:** On the primary `SmartWalletTarget` path in `bond_market`, `treasury_out` carries a `WalletDatum` inline datum and the `smart_wallet` NFT while `fee_out` carries `InlineDatum(own_ref)`, making output-index aliasing impossible. On the fallback `AddressTarget` path and on `receipt_swap`, `settings.fee_treasury` must be a dedicated protocol fee collector address distinct from issuer/seller payout addresses; explicit on-chain `f_ix != treasury_out_ix` and `f_ix != seller_out_ix` assertions are scheduled for the Phase-1 pre-mainnet audit release.
+- **CIP-33 Reference Script Deployment:** Because composing four Plutus V3 validators (`bond_market`, `receipt_auth`, `smart_wallet`, `bond_proceeds_depositor`) with inline witnesses exceeds Cardano's 16,384-byte transaction size ceiling (`18,813 B`), production deployments publish `bond_market` and `receipt_auth` as immutable CIP-33 reference scripts.

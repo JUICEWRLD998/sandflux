@@ -65,7 +65,7 @@ Measured across Cardano ecosystem benchmarks (AlphaGrowth):
 - **On-Chain Revenue Model:** Protocol-enforced ceiling fees governed by timelocked `ContractsLibrary/settings`:
   - **2.50% (`250 bps`)** on every primary `BuyBond` fill (`on-chain/lib/sandflux/pricing.ak:47`, `on-chain/validators/bond_market.ak:230`).
   - **0.50% (`50 bps`)** on every secondary OTC `BuyReceipt` settlement (`on-chain/validators/receipt_swap.ak:43`).
-- **Unit Economics & Breakeven:** At ~$200/month operating overhead (Demeter RPC + static frontend hosting), Sandflux breaks even at **$96,000/year in primary bond volume** (~$8,000/month — a single small DAO liquidity campaign). At $5M/year in Cardano POL bonding volume (a fraction of Bond Protocol's $600M+ EVM benchmark), protocol revenue reaches **$125,000/year** at >95% gross margin. See [`pitch/sandflux-pitch.pdf`](pitch/sandflux-pitch.pdf) for full financial projections.
+- **Unit Economics & Breakeven:** At ~$200/month operating overhead (Demeter RPC + static frontend hosting), Sandflux breaks even at **$96,000/year in primary bond volume** (~$8,000/month — a single small DAO liquidity campaign). At $5M/year in Cardano POL bonding volume (a fraction of Bond Protocol / Olympus Pro's $500M+ EVM benchmark), protocol revenue reaches **$125,000/year** at >95% gross margin. See [`pitch/sandflux-pitch.pdf`](pitch/sandflux-pitch.pdf) for full financial projections.
 
 ---
 
@@ -136,7 +136,7 @@ Discount orderbook for active vesting Receipt NFTs comparing Ask Price vs. Spot 
 
 ### 4. POL Treasury, Governance & Contract Registry
 
-Live `ContractsLibrary/smart_wallet` balances, period spend guard utilization meters, interactive `ContractsLibrary/settings` timelock proposal workflow, all 7 deployed Preprod Plutus V3 validator hashes, and a slide-over Plutus V3 Invariant Verifier drawer (`S1`–`S5`).
+Live `ContractsLibrary/smart_wallet` balances, period spend guard utilization meters, interactive `ContractsLibrary/settings` timelock proposal workflow, all 8 deployed Preprod Plutus V3 validator hashes, live Preprod L1 UTxO sync status, and a slide-over Plutus V3 Invariant Verifier drawer (`S1`–`S5`).
 
 ![Sandflux POL Treasury & Governance](docs/screenshots/treasury-governance.png)
 
@@ -215,9 +215,9 @@ To keep documentation transparent and unambiguous:
 |---|---|---|
 | On-chain Plutus V3 validators (`on-chain/`) | **Live on Preprod & Yaci DevKit** | All 4 custom validators + 3 unmodified `ContractsLibrary` contracts compiled, tested, and executed on-chain (`deployments/preprod.json`, 11 confirmed Preprod transactions). |
 | Off-chain MeshJS v2 SDK (`off-chain/`) | **Live on Preprod & Yaci DevKit** | Real tx builders (`protocol.ts`, `market.ts`, `vesting.ts`, `secondary.ts`, `attacks.ts`) executed by `deploy-preprod.ts` and `sandflux.integration.test.ts`. |
-| Frontend chain-tip reader (`frontend/src/lib/preprod.ts`) | **Live Preprod HTTP** | Queries real Cardano Preprod slot and block height via `VITE_DEMETER_API_KEY`, `VITE_BLOCKFROST_API_KEY`, or public Koios Preprod. |
+| Frontend chain & contract reader (`frontend/src/lib/preprod.ts`) | **Live Preprod L1 HTTP** | Queries real Cardano Preprod slot/block height AND fetches live deployed UTxOs + Plutus inline datums (`bond_market`, `smart_wallet` depositor ledger, `settings`, `linear_vesting`, `receipt_swap`) via `VITE_DEMETER_API_KEY`, `VITE_BLOCKFROST_API_KEY`, or public Koios Preprod. |
 | Frontend CIP-30 connector (`frontend/src/lib/wallet.ts`) | **Live Browser Detection** | Detects installed CIP-30 extensions (Eternl, Lace, Nami, Vespr, Flint, Yoroi), reads network ID, and surfaces a persistent warning banner if connected to Mainnet. |
-| Frontend interactive order & vesting desk (`frontend/src/views/`) | **Deterministic Local Simulator Seeded with Real Preprod State** | Uses an exact BigInt mirror of `pricing.ak` (`sdaMath.ts`) seeded with the live Preprod `sFLUX` market, live `BuyBond` tx, and a second sample `HBR` market so anyone can inspect and test every bonding, streaming, OTC, and governance flow without needing preprod tADA or a wallet extension. |
+| Frontend interactive order & vesting desk (`frontend/src/views/`) | **Live-Hydrated Preprod State + Local Simulator** | Hydrates the live Preprod `sFLUX` market, `smart_wallet` raised totals, `settings` parameters, and `linear_vesting` lock straight from Preprod L1, and runs an exact BigInt mirror of `pricing.ak` (`sdaMath.ts`) so reviewers can test every bonding, streaming, OTC, and governance flow without needing preprod tADA or a wallet extension (simulated fills are explicitly badged and never generate dead explorer links). |
 
 ---
 

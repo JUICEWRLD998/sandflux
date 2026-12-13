@@ -35,6 +35,7 @@ export type MarketItem = {
     priceAda: number;
     payoutQty: number;
     txHash: string;
+    isOnChain: boolean;
   }>;
 };
 
@@ -51,6 +52,7 @@ export type ReceiptBond = {
   ownerLabel: string;
   listedOnSecondary: boolean;
   vestingAddress: string;
+  isOnChain: boolean;
 };
 
 export type SecondaryListing = {
@@ -134,6 +136,14 @@ export const CONTRACTS_MANIFEST = {
       role: "Governed issuer POL treasury (Preprod addr_test1wrcv...5856)",
     },
     {
+      name: "lovelace_spending_period_limit",
+      source: "ContractsLibrary v0.2.0 (Unmodified)",
+      endpoints: "withdraw, publish",
+      sizeBytes: 2140,
+      blueprintHash: "7d402047d952ffc277a90a23053155cef3da368c2d9f9241ac9c78c4",
+      role: "Registered smart_wallet spender enforcing periodic ADA spend caps",
+    },
+    {
       name: "settings",
       source: "ContractsLibrary v0.2.0 (Unmodified)",
       endpoints: "mint, spend",
@@ -158,7 +168,7 @@ export function createInitialMarkets(nowMs: number): MarketItem[] {
       maxPayoutPerTx: 5_000n,
       minPrice: 400_000_000_000n, // 0.4000 ADA
       maxPrice: 1_500_000_000_000n, // 1.5000 ADA
-      lastPrice: 848_000_000_000n, // 0.8480 ADA (post-fill bump from live BuyBond!)
+      lastPrice: 842_400_000_000n, // 0.8424 ADA (exact live Preprod post-fill bump)
       decayPerSec: 200_000_000n,
       bumpPerUnit: 1_000_000_000n,
       lastFillTimeMs: nowMs - 120_000,
@@ -170,10 +180,10 @@ export function createInitialMarkets(nowMs: number): MarketItem[] {
       treasuryMofN: "1-of-1 Preprod Admin (M-of-N Ready)",
       treasuryPeriodCapAda: 500,
       treasuryPeriodSpentAda: 0,
-      treasuryTotalRaisedLovelace: 38_922_000n,
+      treasuryTotalRaisedLovelace: 38_629_500n,
       treasuryFillCount: 1,
       recentFills: [
-        { timeOffsetSec: -120, priceAda: 0.7984, payoutQty: 50, txHash: "de939b62ed9cd691a796bb7524fa24b8a57c73a7e53fea85327b585d6750af0c" },
+        { timeOffsetSec: -120, priceAda: 0.7924, payoutQty: 50, txHash: "de939b62ed9cd691a796bb7524fa24b8a57c73a7e53fea85327b585d6750af0c", isOnChain: true },
       ],
     },
     {
@@ -203,9 +213,9 @@ export function createInitialMarkets(nowMs: number): MarketItem[] {
       treasuryTotalRaisedLovelace: 4_741_200_000n,
       treasuryFillCount: 4,
       recentFills: [
-        { timeOffsetSec: -1500, priceAda: 1.39, payoutQty: 1400, txHash: "aa12bc34de56f7890123456789abcdef0123456789abcdef0123456789ab01" },
-        { timeOffsetSec: -620, priceAda: 1.34, payoutQty: 1200, txHash: "bb23cd45ef67a890123456789abcdef0123456789abcdef0123456789ab02" },
-        { timeOffsetSec: -95, priceAda: 1.36, payoutQty: 1000, txHash: "cc34de56fa78b90123456789abcdef0123456789abcdef0123456789ab03" },
+        { timeOffsetSec: -1500, priceAda: 1.39, payoutQty: 1400, txHash: "aa12bc34de56f7890123456789abcdef0123456789abcdef0123456789ab01", isOnChain: false },
+        { timeOffsetSec: -620, priceAda: 1.34, payoutQty: 1200, txHash: "bb23cd45ef67a890123456789abcdef0123456789abcdef0123456789ab02", isOnChain: false },
+        { timeOffsetSec: -95, priceAda: 1.36, payoutQty: 1000, txHash: "cc34de56fa78b90123456789abcdef0123456789abcdef0123456789ab03", isOnChain: false },
       ],
     },
   ];
@@ -222,10 +232,11 @@ export function createInitialBonds(nowMs: number): ReceiptBond[] {
       startTimeMs: nowMs - 110_000,
       endTimeMs: nowMs + 190_000,
       recoveryTimeMs: nowMs + 86_590_000,
-      paidAda: 39.92,
+      paidAda: 39.62,
       ownerLabel: "Live Preprod Receipt NFT",
       listedOnSecondary: false,
       vestingAddress: "addr_test1zq3dukum8kmu960hemu584wg5mnxwxf3zsege9nkya4ghvd5kt2dtkqh5370ted9getlqhkyjl8ykqsqunqqc829kcsq79gw8z",
+      isOnChain: true,
     },
     {
       bondId: "29f0a4b81c6d3e72901f4a5b6c7d8e9f0123456789abcdef01234567",
@@ -240,6 +251,7 @@ export function createInitialBonds(nowMs: number): ReceiptBond[] {
       ownerLabel: "Connected Preprod Wallet",
       listedOnSecondary: false,
       vestingAddress: "addr_test1zqjduku08k7u960henh234wgm6nx7xglx5xfd9nrva4ghv8x2m91",
+      isOnChain: false,
     },
   ];
 }
@@ -291,7 +303,7 @@ export const ATTACK_SCENARIOS: AttackScenario[] = [
       "+ tx.validity_range = [1_050_000, 1_500_000]  // 450s window (> 300s cap)",
     ],
     expectedTrace: [
-      "Evaluating script: bond_market.spend (7654c20f...17a86)",
+      "Evaluating script: bond_market.spend (e00aadbd...87e4b3)",
       "Reading ContractsLibrary/settings ref input: max_tx_window_ms = 300000",
       "FAIL: expect valid_until - valid_from <= settings.max_tx_window_ms",
       "Ledger status: Phase-2 Plutus V3 validation REJECTED (0 lovelace spent)",
@@ -313,7 +325,7 @@ export const ATTACK_SCENARIOS: AttackScenario[] = [
       "+ vesting.start_time  = valid_from - 60_000",
     ],
     expectedTrace: [
-      "Evaluating script: bond_market.spend (7654c20f...17a86)",
+      "Evaluating script: bond_market.spend (e00aadbd...87e4b3)",
       "Comparing output[3] inline VestingDatum against expected_vesting...",
       "FAIL: vd == expected_vesting evaluated to False (beneficiary & start_time mismatch)",
       "Ledger status: Phase-2 Plutus V3 validation REJECTED",
@@ -333,7 +345,7 @@ export const ATTACK_SCENARIOS: AttackScenario[] = [
       "+ smart_wallet.out_lovelace = 5_000_000 + issuer_net - 1",
     ],
     expectedTrace: [
-      "Evaluating script: bond_market.spend (7654c20f...17a86)",
+      "Evaluating script: bond_market.spend (e00aadbd...87e4b3)",
       "Computed ceiling quote_amount_ceil(100, decayed_price) = 95_000_000 lovelace",
       "Protocol fee (250 bps ceil) = 2_375_000 | Required issuer_net = 92_625_000",
       "FAIL: out_quote - in_quote >= issuer_net (92_624_999 < 92_625_000)",
@@ -356,8 +368,8 @@ export const ATTACK_SCENARIOS: AttackScenario[] = [
     ],
     expectedTrace: [
       "Evaluating script: linear_vesting.spend (22de5b9b...a8bb1) -> delegates to Script(receipt_auth)",
-      "Evaluating script: receipt_auth.withdraw (d8f98066...d3392)",
-      "Checking tx.inputs for Receipt NFT (d8f98066...d3392, bond_A)...",
+      "Evaluating script: receipt_auth.withdraw (d26029a7...91aea03)",
+      "Checking tx.inputs for Receipt NFT (d26029a7...91aea03, bond_A)...",
       "FAIL: inputs_hold_nft(tx.inputs, own_hash, bond_A) == False",
       "Ledger status: Phase-2 Plutus V3 validation REJECTED",
     ],

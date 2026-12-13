@@ -1,12 +1,11 @@
-# On-chain component (Aiken + contracts-library, beta)
+# On-chain component (Aiken Plutus V3 + contracts-library-aiken)
 # Part of sandflux
 #
-# The Settings validator the gift card reads is not built here: it ships
-# precompiled in @contracts-library/meshjs. Deploy and update it from the
-# off-chain component (from the project root):
-#   just -f off-chain/Justfile settings-init
-#   just -f off-chain/Justfile pause
-#   just -f off-chain/Justfile unpause
+# Composes unmodified ContractsLibrary v0.2.0 validators (`settings`,
+# `smart_wallet`, `lovelace_spending_period_limit`, `linear_vesting`) from
+# `@contracts-library/meshjs` alongside Sandflux's 4 custom validators.
+# Deploy to Preprod from the project root:
+#   just -f off-chain/Justfile deploy-preprod
 
 build:
     @aiken build

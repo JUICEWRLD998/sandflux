@@ -155,7 +155,7 @@ export function MarketsView({
         ) / 10
       : 0;
 
-  const latestLiveTx = market.recentFills[0]?.txHash;
+  const latestLiveTx = market.recentFills.find((f) => f.isOnChain)?.txHash;
 
   return (
     <div className="space-y-6">
@@ -413,15 +413,24 @@ export function MarketsView({
                         {market.quoteTicker}
                       </td>
                       <td className="px-5 py-3 text-right">
-                        <a
-                          href={`https://preprod.cardanoscan.io/transaction/${fill.txHash}`}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="inline-flex items-center gap-1 font-mono text-[11px] font-medium text-[var(--accent)] hover:underline"
-                        >
-                          {truncateHash(fill.txHash, 8, 6)}
-                          <ArrowUpRight className="h-3 w-3" />
-                        </a>
+                        {fill.isOnChain ? (
+                          <a
+                            href={`https://preprod.cardanoscan.io/transaction/${fill.txHash}`}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1 font-mono text-[11px] font-medium text-[var(--accent)] hover:underline"
+                          >
+                            {truncateHash(fill.txHash, 8, 6)}
+                            <ArrowUpRight className="h-3 w-3" />
+                          </a>
+                        ) : (
+                          <span className="inline-flex items-center gap-1.5 font-mono text-[11px] text-[var(--ink-tertiary)]">
+                            <span>{truncateHash(fill.txHash, 6, 4)}</span>
+                            <span className="rounded bg-[var(--sand-inset)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--ink-secondary)]">
+                              Simulated
+                            </span>
+                          </span>
+                        )}
                       </td>
                     </tr>
                   ))}

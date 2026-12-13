@@ -21,7 +21,12 @@ import {
   type ReceiptBond,
   type SecondaryListing,
 } from "./data/protocolData";
-import { fetchPreprodTip, type ProviderStatus } from "./lib/preprod";
+import {
+  fetchPreprodProtocolState,
+  fetchPreprodTip,
+  type LivePreprodSnapshot,
+  type ProviderStatus,
+} from "./lib/preprod";
 import {
   feeCeil,
   formatAda,
@@ -127,6 +132,9 @@ export function App() {
     healthy: true,
     note: "Checking Cardano Preprod tip...",
   });
+  const [liveSnapshot, setLiveSnapshot] = useState<LivePreprodSnapshot | null>(
+    null,
+  );
   const [wallet, setWallet] = useState<WalletState>(INITIAL_WALLET);
 
   const [walletModalOpen, setWalletModalOpen] = useState(false);
@@ -139,12 +147,64 @@ export function App() {
     return () => window.clearInterval(id);
   }, []);
 
-  // Poll live Preprod tip from Demeter / Blockfrost / Koios
+  // Poll live Preprod tip + live deployed contract UTxOs from Blockfrost / Demeter / Koios
   useEffect(() => {
     let active = true;
+    let hydratedOnce = false;
+
     const poll = () => {
       fetchPreprodTip().then((status) => {
         if (active) setProvider(status);
+      });
+      fetchPreprodProtocolState().then((snap) => {
+        if (!active || !snap) return;
+        setLiveSnapshot(snap);
+        if (!hydratedOnce) {
+          hydratedOnce = true;
+          if (snap.settings) {
+            setFeeBps(snap.settings.feeBps);
+          }
+          if (snap.market || snap.smartWallet) {
+            setMarkets((prev) =>
+              prev.map((m) => {
+                if (m.id !== "sflux-ada-pol") return m;
+                return {
+                  ...m,
+                  remainingCapacity:
+                    snap.market?.remainingCapacity ?? m.remainingCapacity,
+                  maxPayoutPerTx:
+                    snap.market?.maxPayoutPerTx ?? m.maxPayoutPerTx,
+                  minPrice: snap.market?.minPrice ?? m.minPrice,
+                  maxPrice: snap.market?.maxPrice ?? m.maxPrice,
+                  lastPrice: snap.market?.lastPrice ?? m.lastPrice,
+                  decayPerSec: snap.market?.decayPerSec ?? m.decayPerSec,
+                  bumpPerUnit: snap.market?.bumpPerUnit ?? m.bumpPerUnit,
+                  vestingDurationMs:
+                    snap.market?.vestingDurationMs ?? m.vestingDurationMs,
+                  recoveryGraceMs:
+                    snap.market?.recoveryGraceMs ?? m.recoveryGraceMs,
+                  marketCloseTimeMs:
+                    snap.market?.marketCloseTimeMs ?? m.marketCloseTimeMs,
+                  treasuryTotalRaisedLovelace:
+                    snap.smartWallet?.totalRaisedLovelace ??
+                    m.treasuryTotalRaisedLovelace,
+                  treasuryFillCount:
+                    snap.smartWallet?.fillCount ?? m.treasuryFillCount,
+                };
+              }),
+            );
+          }
+          if (snap.vesting && snap.vesting.lockedSflux > 0n) {
+            setBonds((prev) =>
+              prev.map((b) =>
+                b.bondId ===
+                "b4b2d4d5d817a47cf5e5a54657f05ec497ce4b0200e4c00c1d45b620"
+                  ? { ...b, totalQty: snap.vesting!.lockedSflux }
+                  : b,
+              ),
+            );
+          }
+        }
       });
     };
     poll();
@@ -204,6 +264,7 @@ export function App() {
                   priceAda: fillPriceAda,
                   payoutQty: Number(payoutQty),
                   txHash: newTxHash,
+                  isOnChain: false,
                 },
                 ...m.recentFills.slice(0, 7),
               ],
@@ -226,6 +287,7 @@ export function App() {
       listedOnSecondary: false,
       vestingAddress:
         "addr_test1zq3dukum8kmu960hemu584wg5mnxwxf3zsege9nkya4ghvd5kt2dtkqh5370ted9getlqhkyjl8ykqsqunqqc829kcsq79gw8z",
+      isOnChain: false,
     };
 
     setBonds((prev) => [mintedBond, ...prev]);
@@ -333,6 +395,7 @@ export function App() {
         listedOnSecondary: false,
         vestingAddress:
           "addr_test1zq3dukum8kmu960hemu584wg5mnxwxf3zsege9nkya4ghvd5kt2dtkqh5370ted9getlqhkyjl8ykqsqunqqc829kcsq79gw8z",
+        isOnChain: false,
       },
       ...prev,
     ]);
@@ -614,6 +677,7 @@ export function App() {
             <TreasuryView
               markets={markets}
               feeBps={feeBps}
+              liveSnapshot={liveSnapshot}
               onApplyGovernanceFee={handleApplyGovernanceFee}
               onOpenInvariants={() => setInvariantsOpen(true)}
             />
